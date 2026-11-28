@@ -113,9 +113,10 @@ function edLink(kind, rawKey, rawSee, t) {
 
 // action: decoded and checked by the tokenizer. see: the label as page HTML.
 // cls: manip-cmd sends action on a click, manip-fill puts it in the command
-// line (manip.js).
+// line (manip.js). manip-nonce marks a link that passed the nonce check: a
+// link group (<m g>, manip.js) takes only those.
 function cmdLink(action, see, cls) {
-  cls = cls || 'manip-cmd';
+  cls = (cls || 'manip-cmd') + ' manip-nonce';
   action = escapeHtmlAttr(action);
 
   // The link only surrounds the label itself, spaces are not underlined.

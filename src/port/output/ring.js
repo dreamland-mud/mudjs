@@ -35,7 +35,12 @@ function linkOf(el) {
     const box = el.parentElement && el.parentElement.querySelector('.dropdown-menu');
     const menu = box
       ? Array.from(box.querySelectorAll('.dropdown-item'))
-          .map(a => ({ label: a.textContent.trim(), action: a.getAttribute('data-action') || '' }))
+          .map(a => ({
+            label: a.textContent.trim(),
+            action: a.getAttribute('data-action') || '',
+            echo: a.getAttribute('data-echo') || '',
+            fill: a.classList.contains('manip-fill'),
+          }))
           .filter(m => m.action)
       : [];
     return { kind: 'menu', label, menu };

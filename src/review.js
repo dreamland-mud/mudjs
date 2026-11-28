@@ -19,7 +19,7 @@ import { echoHtml } from './components/sysCommandUtils';
 import { playSound, setSoundScreenReader } from './sound';
 
 // Commands, help links and item names (an item name opens its menu of actions).
-const LINK_SELECTOR = '.manip-cmd, .builtin-cmd, .dropdown-toggle';
+const LINK_SELECTOR = '.manip-cmd, .manip-fill, .builtin-cmd, .dropdown-toggle';
 const NAV_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown']);
 const REFRESH_MS = 1000; // new output is copied in at most this often, unless a key is pressed
 

@@ -24,9 +24,13 @@ export function runBuiltin(action, echoText) {
   Commands[command].payload(sysCmdArgs);
 }
 
-/* Item menu entries send without an echo, as a click on them does. */
+/* A menu entry does what a click on it does: an item menu entry sends with no
+ * echo, a link group entry echoes or fills the command line. */
 export function runMenuItem(item) {
-  if (item && item.action) send(item.action);
+  if (!item || !item.action) return;
+  if (item.fill) return fillInput(item.action);
+  if (item.echo) echo(item.echo);
+  send(item.action);
 }
 
 export function activate(link, delay) {
