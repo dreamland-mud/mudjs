@@ -103,6 +103,18 @@ for (const a of refused) {
   check('planted removed', w2.sessionStorage.getItem('dl.whois'), null);
 }
 
+// peek shows what waits without taking it, and is empty once it went out.
+{
+  const m = load('deeplink.js');
+  const w = fakeWindow('https://dreamland.rocks/play/?whois=Alexsus');
+  check('peek before read', m.peekDeepLink(), '');
+  m.readDeepLink(w);
+  check('peek waiting', m.peekDeepLink(), 'Alexsus');
+  check('peek leaves it', m.peekDeepLink(), 'Alexsus');
+  check('take after peek', m.takeDeepLinkCommand(w), 'whois Alexsus');
+  check('peek after take', m.peekDeepLink(), '');
+}
+
 if (failed) {
   console.log(failed + ' deeplink check(s) failed');
   process.exit(1);
