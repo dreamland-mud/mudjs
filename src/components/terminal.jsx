@@ -38,7 +38,7 @@ const MSP_LINE = /^!!(?:SOUND|MUSIC)\([^)\n]*\)[ \t]*\r?(?:\n|$)/gm;
  * so a chunk loaded back from it needs the same, or VoiceOver and TalkBack do
  * not find its links. */
 const markLinks = $chunk => {
-  $chunk.find('.manip-cmd').attr('role', 'link').attr('tabindex', 0);
+  $chunk.find('.manip-cmd, .manip-fill').attr('role', 'link').attr('tabindex', 0);
   return $chunk;
 };
 

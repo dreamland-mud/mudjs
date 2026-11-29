@@ -689,6 +689,7 @@ td.v-bottom{vertical-align:bottom}
  * colour. Help-article links opt back out below so their underline stays green.
  */
 .manip-cmd,
+.manip-fill,
 .manip-link {
   text-decoration: underline;
   text-decoration-color: rgba(255, 255, 255, 0.35);

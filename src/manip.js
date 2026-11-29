@@ -3,6 +3,7 @@ import { send, ws } from './websock.js';
 import { echo } from './input.js';
 import { t } from './i18n.js';
 import { replacePlaceholders } from './placeholders.js';
+import { fillInput } from './port/walk.js';
 
 $(document).ready(function () {
   // Control panel buttons.
@@ -32,6 +33,12 @@ $(document).ready(function () {
     send(cmd.attr('data-action'));
   });
 
+  // A fill link puts its command into the command line and sends nothing:
+  // the player types the rest (a note, a reason) and presses Enter.
+  $('body').on('click', '.manip-fill', function (e) {
+    fillInput($(e.currentTarget).attr('data-action') || '');
+  });
+
   // Send command to the server when individual menu item is clicked.
   $('body').on('click', '.manip-item', function (e) {
     var cmd = $(e.currentTarget);
@@ -49,6 +56,41 @@ $(document).ready(function () {
     $(e.relatedTarget).removeAttr('style');
   });
 });
+
+// The nonce-checked links of a group element, in order, or null when the
+// group holds anything else: text other than brackets and spaces, another
+// tag, a link that did not pass the nonce check, or no link at all. Colour
+// spans (colorParseAndReplace) are walked through.
+function groupLinks(group) {
+  var links = [];
+  var ok = true;
+  var walk = function (node) {
+    node.childNodes.forEach(function (child) {
+      if (!ok) return;
+      if (child.nodeType === 3) {
+        if (!/^[\s[\]]*$/.test(child.nodeValue)) ok = false;
+        return;
+      }
+      if (child.nodeType !== 1 || child.tagName !== 'SPAN') {
+        ok = false;
+        return;
+      }
+      if (child.classList.contains('manip-nonce') && child.hasAttribute('data-action')) {
+        links.push(child);
+        return;
+      }
+      if (child.attributes.length > 1 || (child.attributes.length === 1 && !child.hasAttribute('class'))) {
+        ok = false;
+        return;
+      }
+      for (var i = 0; i < child.classList.length; i++)
+        if (!/^[fb]g[a-z0-9-]*$/.test(child.classList[i])) ok = false;
+      if (ok) walk(child);
+    });
+  };
+  walk(group);
+  return ok && links.length > 0 ? links : null;
+}
 
 // Replace colour "<c c='fgbr'/>" tags coming from the server with spans.
 function colorParseAndReplace(span) {
@@ -259,6 +301,34 @@ function manipParseAndReplace(span) {
     // Mark menu nodes so that they can be removed and not mess up the triggers.
     var id = $(this).attr('i');
     var menu = $('<span class="dropdown-menu no-triggers" />');
+
+    // A group, "<m g='mark'>[cmd=...] [cmd=...]</m>": the toggle reads g, and
+    // the menu holds the links inside. Player text can open an <m> tag too
+    // (any path the server misses), so a group must hold nothing but links
+    // that passed the nonce check here (manip-nonce, set by placeholders.js),
+    // brackets, spaces and colour spans. Anything else, or no link at all,
+    // and the tag is dropped with its content left as it came.
+    if (this.hasAttribute('g')) {
+      var links = groupLinks(this);
+      if (links === null) {
+        $(this).replaceWith($(this).contents());
+        return;
+      }
+      links.forEach(function (link) {
+        menu.append(
+          $('<a/>')
+            .addClass('dropdown-item')
+            .addClass(link.classList.contains('manip-fill') ? 'manip-fill' : 'manip-cmd')
+            .attr('href', '#')
+            .attr('data-action', link.getAttribute('data-action'))
+            .attr('data-echo', link.getAttribute('data-echo'))
+            .append($(link).contents())
+        );
+      });
+      var groupToggle = $('<span class="dropdown-toggle" data-toggle="dropdown"/>').text($(this).attr('g'));
+      $(this).replaceWith($('<span class="dropdown-norelative"/>').append(groupToggle).append(menu));
+      return;
+    }
 
     function addToMenu(cmd) {
       if (cmd.trim().length === 0) return;
