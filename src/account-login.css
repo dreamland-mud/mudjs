@@ -552,6 +552,15 @@
 }
 
 /* New-player explainer, shown on every width, under the language row. */
+/* A ?whois= link waiting for the visitor to enter the game (deeplink.js). */
+.acc-deeplink {
+  margin: -8px 16px 14px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-dim, #b7ad95);
+}
+
 .acc-newhero-hint {
   margin: 0 0 22px;
   text-align: center;

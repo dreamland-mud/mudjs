@@ -28,7 +28,13 @@ steps:
   - kill -9 $SSH_AGENT_PID
   # package-lock.json is gitignored, so use install (not ci) to resolve from package.json
   - npm install --legacy-peer-deps
-  - npm run build
+  # Build beside the live folder and swap it in: vite empties its outDir first,
+  # and nginx answered 403 for /play/ during those seconds.
+  - rm -rf build.new build.old
+  - npx vite build --outDir build.new --emptyOutDir
+  - if [ -d build ]; then mv build build.old; fi
+  - mv build.new build
+  - rm -rf build.old
 
 - name: discord_failure
   commands:

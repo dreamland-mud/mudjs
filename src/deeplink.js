@@ -39,6 +39,13 @@ function readDeepLink(win) {
   }
 }
 
+/** The name or @account a link is waiting to open, without taking it: '' when
+ *  none. The login screen shows it so a visitor who is not logged in on this
+ *  browser knows the link is waiting for them to enter the game. */
+function peekDeepLink() {
+  return pending;
+}
+
 /** The command to send now that the character is in the world, once; '' after.
  *  Called on every prompt: with nothing waiting it touches nothing. */
 function takeDeepLinkCommand(win) {
@@ -53,4 +60,4 @@ function takeDeepLinkCommand(win) {
   return 'whois ' + arg;
 }
 
-export { cleanWhoisArg, readDeepLink, takeDeepLinkCommand };
+export { cleanWhoisArg, readDeepLink, takeDeepLinkCommand, peekDeepLink };

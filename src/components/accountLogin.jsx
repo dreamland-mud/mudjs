@@ -12,6 +12,7 @@ import PropertiesStorage, { NEWCOMER_KEY } from '../properties';
 import LoginDragon from './LoginDragon';
 import FocusOrbit from './FocusOrbit';
 import { echoHtml } from './sysCommandUtils';
+import { peekDeepLink } from '../deeplink';
 import '../account-login.css';
 
 // The front-door account panel for /newui. Two obsidian slabs meet at a gold seam;
@@ -1131,6 +1132,13 @@ export default function AccountLogin() {
             ))}
           </div>
         </div>
+
+        {/* A ?whois= link waits for a character in the world (deeplink.js). Without
+            this line a browser that is not logged in shows a plain login screen
+            and the link looks dead. */}
+        {peekDeepLink() ? (
+          <p className="acc-deeplink" role="status">{at('deeplink_wait', lang).replace('{name}', peekDeepLink())}</p>
+        ) : null}
 
         <div className="acc-stage" key={stageKey} data-dir={stageDir} ref={stageRef}>
         {statusLine ? (
