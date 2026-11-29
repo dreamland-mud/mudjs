@@ -100,6 +100,7 @@ for (const a of refused) {
   const w2 = fakeWindow('https://dreamland.rocks/play/', planted);
   m2.readDeepLink(w2);
   check('planted', m2.takeDeepLinkCommand(w2), '');
+  check('planted removed', w2.sessionStorage.getItem('dl.whois'), null);
 }
 
 if (failed) {

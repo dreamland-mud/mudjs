@@ -33,22 +33,24 @@ function readDeepLink(win) {
     }
     const kept = JSON.parse(win.sessionStorage.getItem(STORE_KEY) || 'null');
     if (kept && Date.now() - kept.at < STORE_MS) pending = cleanWhoisArg(kept.arg);
-    else win.sessionStorage.removeItem(STORE_KEY);
+    if (!pending) win.sessionStorage.removeItem(STORE_KEY);
   } catch (e) {
     /* older browser or blocked storage: the link works without a redirect only */
   }
 }
 
-/** The command to send now that the character is in the world, once; '' after. */
+/** The command to send now that the character is in the world, once; '' after.
+ *  Called on every prompt: with nothing waiting it touches nothing. */
 function takeDeepLinkCommand(win) {
   const arg = pending;
+  if (!arg) return '';
   pending = '';
   try {
     win.sessionStorage.removeItem(STORE_KEY);
   } catch (e) {
     /* blocked storage */
   }
-  return arg ? 'whois ' + arg : '';
+  return 'whois ' + arg;
 }
 
 export { cleanWhoisArg, readDeepLink, takeDeepLinkCommand };
