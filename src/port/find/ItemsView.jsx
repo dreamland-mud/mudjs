@@ -165,7 +165,7 @@ export default function ItemsView() {
         .map(n => zones.get(String(n || '').toLowerCase()))
         .find(Boolean);
       const words = [it.nameEn, it.name, it.nameUa].map(x => String(x || ''));
-      if (k === 'magic') words.push(String(it.spells || ''), String(it.ruspells || ''), typeWord(k, it));
+      if (k === 'magic') words.push(String(it.spells || ''), String(it.ruspells || ''), String(it.spellsUa || ''), typeWord(k, it));
       if (k === 'pet') words.push(t('items.pet'));
       return { kind: k, it, zone, words, spells: k === 'magic' ? magicSpells(it, L) : [] };
     });

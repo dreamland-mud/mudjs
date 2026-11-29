@@ -79,10 +79,19 @@ export function localField(it, field, lang) {
   return it[field + (SUFFIX[lang] || '')] || it[field] || '';
 }
 
-/* A magic item's spells: English for English players, else the Russian
- * names (the database has no Ukrainian ones). */
+/* The dump's spell list in the reader's language, the same pick as
+ * dreamland_web itemsearch.js spellsFor: `spellsUa` falls back to the
+ * Russian list (older dumps have no UA column), then the English one. */
+const SPELL_KEYS = { en: ['spells', 'ruspells'], ru: ['ruspells', 'spells'], ua: ['spellsUa', 'ruspells', 'spells'] };
+
+function spellsText(it, lang) {
+  const key = (SPELL_KEYS[lang] || SPELL_KEYS.en).find(k => it[k]);
+  return key ? String(it[key]) : '';
+}
+
+/* A magic item's spells in the reader's language, one name per entry. */
 export function magicSpells(it, lang) {
-  const text = String((lang === 'en' ? it.spells : it.ruspells) || it.spells || it.ruspells || '');
+  const text = spellsText(it, lang);
   const out = [];
   text.replace(/'([^']+)'|(\S+)/g, (m, a, b) => {
     const s = a || b;
