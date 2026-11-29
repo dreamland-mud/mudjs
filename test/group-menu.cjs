@@ -91,6 +91,10 @@ $(function () {
   r = render(`<c c="fgdw">${group('mark', four)}</c>`);
   check('group_in_colour', same(r.items, marks), JSON.stringify(r.items));
 
+  // The server's real shape: colour closed before the tag, reopened inside.
+  r = render(`<c c='fgby'>SUSPICIOUS</c><c c='fgdw'>  Multing.   </c><m g="mark"><c c='fgdw'>${four}</c></m><c c='fgdw'> [${fill('whois Trank note ', '+ note')}]</c>`);
+  check('group_server_colours', same(r.toggles, ['mark']) && same(r.items, marks), JSON.stringify(r.items));
+
   // A fill link inside a group stays a fill.
   r = render(group('why', ` [${fill('whois Trank mark bad ', 'own words')}]`));
   r.el.querySelector('.dropdown-menu .dropdown-item').click();
