@@ -1,6 +1,7 @@
 import { store, onConnected, onDisconnected, onResumeDone, RESUME_KEY } from './store.js';
 import $ from 'jquery';
 import Telnet from './telnet';
+import { readDeepLink, takeDeepLinkCommand } from './deeplink.js';
 
 const PROTO_VERSION = 'DreamLand Web Client/2.1';
 
@@ -442,6 +443,15 @@ function cancelFirstFrame() {
   firstFrame = null;
 }
 
+// A ?whois= link from an immortal's alert waits for the first prompt (deeplink.js).
+readDeepLink(window);
+
+/** Sends a waiting deep-link command now that the character is in the world. */
+function sendDeepLink() {
+  const cmd = takeDeepLinkCommand(window);
+  if (cmd) send(cmd);
+}
+
 /** A new socket's opening words when there is no resume to ask for. */
 /* The ?src= label of the link the visitor came by, for the newcomer reports.
  * The first label ever seen wins and is kept in localStorage, which the site
@@ -631,6 +641,7 @@ $(document).ready(function () {
       // never go out later.
       firstFrame = null;
       if (b && b.resume) setResumeToken(b.resume);
+      sendDeepLink();
     })
     // The nanny reached a real question: the line is good.
     .on('rpc-nanny_step', function () {
@@ -660,6 +671,7 @@ $(document).ready(function () {
       reconnectDelay = 0;
       firstFrame = null;
       flushPending();
+      sendDeepLink();
     })
     .on('rpc-resume_failed', function (e, reason) {
       /* Two failures share this name. 'final' -- the token is dead (a deliberate
