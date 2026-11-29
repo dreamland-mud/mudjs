@@ -1069,6 +1069,7 @@ export default function AccountLogin() {
       role="dialog"
       aria-modal="true"
       aria-label={at('dialog', lang)}
+      aria-describedby={peekDeepLink() ? 'acc-deeplink' : undefined}
       style={{ left: accLeft }}
     >
       <div className="acc-slab acc-slab-top" aria-hidden="true" />
@@ -1137,7 +1138,7 @@ export default function AccountLogin() {
             this line a browser that is not logged in shows a plain login screen
             and the link looks dead. */}
         {peekDeepLink() ? (
-          <p className="acc-deeplink" role="status">{at('deeplink_wait', lang).replace('{name}', peekDeepLink())}</p>
+          <p id="acc-deeplink" className="acc-deeplink" role="status">{at('deeplink_wait', lang).replace('{name}', peekDeepLink())}</p>
         ) : null}
 
         <div className="acc-stage" key={stageKey} data-dir={stageDir} ref={stageRef}>

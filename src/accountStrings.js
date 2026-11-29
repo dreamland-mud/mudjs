@@ -7,7 +7,7 @@ import { getLang } from './i18n';
 
 const STRINGS = {
   en: {
-    deeplink_wait: 'Enter the game to open the file of {name}.',
+    deeplink_wait: 'Enter the game to open the case file of {name}.',
     new_hero_lead: 'New to Dreamland?',
     new_hero_body: 'Hit Create character below and name your future hero. Yep, this is a typing game, get used to it.',
     create_char: 'Create character',
@@ -75,7 +75,7 @@ const STRINGS = {
     d_nolink: "This Discord account isn't linked to any character yet. Link it in the game with the account command.",
   },
   ru: {
-    deeplink_wait: 'Войди в игру, чтобы открыть досье {name}.',
+    deeplink_wait: 'Войди в игру, чтобы открыть дело {name}.',
     new_hero_lead: 'Впервые в Dreamland?',
     new_hero_body: 'Жми «Создать персонажа» ниже и придумай имя будущему герою. Да, это игра про печатание. Привыкай.',
     create_char: 'Создать персонажа',
@@ -143,7 +143,7 @@ const STRINGS = {
     d_nolink: 'Этот Discord ещё не привязан к персонажу. Привяжи его в игре командой аккаунт.',
   },
   ua: {
-    deeplink_wait: 'Увійди в гру, щоб відкрити досьє {name}.',
+    deeplink_wait: 'Увійди в гру, щоб відкрити справу {name}.',
     new_hero_lead: 'Вперше у Dreamland?',
     new_hero_body: 'Тисни «Створити персонажа» нижче і вигадай імʼя майбутньому герою. Так, це гра про друкування. Звикай.',
     create_char: 'Створити персонажа',

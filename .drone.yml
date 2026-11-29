@@ -30,6 +30,8 @@ steps:
   - npm install --legacy-peer-deps
   # Build beside the live folder and swap it in: vite empties its outDir first,
   # and nginx answered 403 for /play/ during those seconds.
+  # A run killed between the two renames leaves only build.old: put it back first.
+  - if [ ! -d build ] && [ -d build.old ]; then mv build.old build; fi
   - rm -rf build.new build.old
   - npx vite build --outDir build.new --emptyOutDir
   - if [ -d build ]; then mv build build.old; fi
