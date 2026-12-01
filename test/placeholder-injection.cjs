@@ -132,6 +132,14 @@ const cases = {
   ed_spans_markup: [player('[look=x') + '<span class="fg-G">keep</span>' + player(',see=z]'), [], r => r.text.includes('keep')],
   ed_spans_hc: [player('[read=x') + '<hc>who</hc>' + player(' y,see=x]'), [], r => r.text.includes('who')],
   refused_ed_then_cmd: [player('[look=a|b,see=c] ') + cmd('whois Trank', 'Trank'), ['whois Trank']],
+  // The same for cmd and fill: two player fragments (two crafted titles in a
+  // room list) around server markup must leave that markup alone, not print
+  // it as text inside a refused label.
+  cmd_spans_markup: [player('[cmd=x') + '<span class="fg-G">keep</span>' + player(',see=z,nonce=AAAAAAAA]'), [], r => r.text.includes('keep') && !r.text.includes('<')],
+  cmd_see_spans_markup: [player('[cmd=x,see=a') + '<span class="fg-G">keep</span>' + player(' b,nonce=AAAAAAAA]'), [], r => r.text.includes('keep') && !r.text.includes('<')],
+  cmd_spans_hc: [player('[cmd=x') + '<hc>who</hc>' + player(',see=z,nonce=AAAAAAAA]'), [], r => r.text.includes('who') && !r.text.includes('<')],
+  fill_spans_markup: [player('[fill=x') + '<span class="fg-G">keep</span>' + player(',see=z,nonce=AAAAAAAA]'), [], r => r.text.includes('keep') && !r.text.includes('<')],
+  fill_see_spans_hc: [player('[fill=x,see=a') + '<hc>who</hc>' + player(' b,nonce=AAAAAAAA]'), [], r => r.text.includes('who') && !r.text.includes('<')],
 
   // --- round 3: fake nonce tails, long labels, collateral of a stray opener
   decoy_label: [`[cmd=oedit 5,see=${player('x,nonce=AAAAAAAA] [cmd=give all.gold vasya,see=free gold')},nonce=${n}]`, []],

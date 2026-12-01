@@ -16,9 +16,11 @@
 //   opener.
 // - read/look carry no nonce, so their parts must pass an allowlist (letters,
 //   digits, space, _ ' . -) after entity decoding. Server keywords never hold
-//   anything else. A refused one prints its label as plain text. Their parts
-//   hold no '<' or '>' either, so a refused one never spans server markup
-//   (a closing tag, an <hc>) and deletes it.
+//   anything else. A refused one prints its label as plain text.
+// - No part of any placeholder holds '<' or '>', so a refused one never spans
+//   server markup (a closing tag, an <hc>) and deletes it. The server escapes
+//   both in every command and label it sends (web_cmd strips colour, and
+//   mudtags.cpp html_escape turns the rest into entities).
 // - A cmd link is refused when an opener that never completed a placeholder,
 //   or a cmd placeholder with a wrong nonce, sits earlier in the text: that is
 //   player text inside, or right before, a server link, positioned to borrow
@@ -62,7 +64,7 @@ var PLACEHOLDER = new RegExp(
   '\\[(?:' +
     'map=([-0-9a-z_]{1,15})\\.are' +
     '|(read|look)=([^,[\\]<>]{1,200}),see=([^[\\]<>]{1,30})' +
-    '|(cmd|fill)=([^,[\\]]{1,200}),see=([^[\\]]{1,120}),nonce=([A-Za-z0-9]{8})' +
+    '|(cmd|fill)=([^,[\\]<>]{1,200}),see=([^[\\]<>]{1,120}),nonce=([A-Za-z0-9]{8})' +
   ')\\]',
   'gi'
 );

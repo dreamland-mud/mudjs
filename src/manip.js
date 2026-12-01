@@ -165,6 +165,14 @@ function safeExplicitAction(value) {
 }
 
 function manipParseAndReplace(span) {
+  // Inside a {Iw section the server leaves '<' unescaped when it opens an <m
+  // or <r tag (mudtags.cpp need_escape). Nothing on the server emits <r>, and
+  // nothing here renders it, so any <r> is player text that slipped past a
+  // filter: unwrap it before its attributes (an inline handler) reach the page.
+  span.find('r').each(function () {
+    $(this).replaceWith($(this).contents());
+  });
+
   /* Bracket placeholders -- [map=file.are] zone map buttons, [read=...] extra
    * descriptions, [look=...] exits, nonce-checked [cmd=...] links -- in one
    * pass. Player text can carry any of them; placeholders.js says how that is
@@ -182,10 +190,11 @@ function manipParseAndReplace(span) {
   // label and the command it sends are allowed to differ.
   //
   // That split is only safe behind an allowlist. The server refuses {h tags in
-  // titles (title.cpp) and strips them from channels, notes, descriptions and
-  // other free text (mudtags_strip_web), but any path it misses would reach
-  // other players intact, so an arbitrary cmd attribute would be a phishing
-  // tool: an innocent-looking room name hiding
+  // titles (title.cpp, checked on the text other players are shown) and strips
+  // them from channels, notes, descriptions and other free text
+  // (mudtags_strip_web). Both filters have had holes, and any path they miss
+  // would reach other players intact, so an arbitrary cmd attribute would be a
+  // phishing tool: an innocent-looking room name hiding
   // "give all.coins Vasya", sent from the reader's own character on one click,
   // with the echo revealing it only afterwards. A rejected cmd falls back to the
   // label, which is the pre-existing behaviour and merely answers "Huh?".
