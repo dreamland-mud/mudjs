@@ -30,6 +30,7 @@
 //   label.
 // - A cmd action is entity-decoded, refused if it holds a control character
 //   (the server's line reader obeys backspace), and written back escaped.
+//   A '$1' in it takes the label, refused if that holds a '|' (a chain).
 // - Whatever is left, the session's nonce never stays in the text.
 //
 // The terminal (replacePlaceholders) and the help sheet (replaceCmdLinks,
@@ -196,6 +197,10 @@ function tokenize(html, nonce, on) {
         stray = false;
         return label;
       }
+
+      // $1 takes the label as one argument. The server splits a line on '|',
+      // so a '|' in it would chain a second command: no link.
+      if (/\$1/.test(cmd) && decodeHtmlText(cmdSee).indexOf('|') !== -1) return label;
 
       // A function, so a '$&' or "$'" in the label is not a replacement pattern.
       var action = decodeHtmlText(cmd.replace(/\$1/, function () { return cmdSee; }));

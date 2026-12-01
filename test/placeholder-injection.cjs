@@ -126,6 +126,11 @@ const cases = {
     r => r.labels.every(l => /^<i class="fa fa-[a-z-]+"><\/i>$/.test(l)),
   ],
   dollar_pattern_label: [cmd('oedit $1', "$'x"), ["oedit $'x"]],
+  // $1 puts the label into the command: a '|' there would chain one.
+  dollar_pipe_label: [cmd('confirm show $1', player('x|give all.gold vasya')), [], r => r.text.includes('x|give')],
+  dollar_entity_pipe_label: [cmd('confirm show $1', 'x&#124;give all.gold vasya'), []],
+  dollar_named_pipe_label: [cmd('confirm show $1', 'x&verbar;give all.gold vasya'), []],
+  pipe_label_no_dollar: [cmd('whois Trank', 'a|b'), ['whois Trank']],
   whois_alts: [cmd('whois Trank', 'Trank') + ' ' + cmd('alts Inis', 'pair'), ['whois Trank', 'alts Inis']],
   ed_then_cmd: ['[read=sign,see=sign] ' + cmd('whois Trank', 'Trank'), ["examine 'sign'", 'whois Trank']],
   // A refused read/look must not span server markup and delete what is between.
