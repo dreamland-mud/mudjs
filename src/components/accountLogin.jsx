@@ -420,6 +420,23 @@ export default function AccountLogin() {
         return;
       }
 
+      // The password checked out, but the character has no account and the
+      // account wall is up: the nanny asks for a link in the terminal, and no
+      // prompt comes until it is done. Reveal the terminal now, or the login
+      // watchdog would read the wait as a wrong password.
+      if (step === 'account_wall') {
+        if (loginInFlight.current || driving.current) {
+          driving.current = false;
+          driveAnswers.current = null;
+          if (driveTimer.current) { clearTimeout(driveTimer.current); driveTimer.current = null; }
+          clearTimers();
+          setBusy('');
+          setPhase('revealing');
+          later(() => setPhase('hidden'), REVEAL_MS);
+        }
+        return;
+      }
+
       // The character is already in the world on a live-looking descriptor
       // (often this player's own dead phone socket) and the nanny asks whether
       // to take the body over. Only after the password checked out, and a login
