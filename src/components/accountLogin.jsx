@@ -420,12 +420,6 @@ export default function AccountLogin() {
         return;
       }
 
-      // The character is already in the world on a live-looking descriptor
-      // (often this player's own dead phone socket) and the nanny asks whether
-      // to take the body over. Only after the password checked out, and a login
-      // from this form is exactly that request: say yes. Gated on a login of
-      // ours being in flight, so a player typing in the raw terminal still
-      // answers for themselves.
       // The password checked out, but the character has no account and the
       // account wall is up: the nanny asks for a link in the terminal, and no
       // prompt comes until it is done. Reveal the terminal now, or the login
@@ -443,6 +437,12 @@ export default function AccountLogin() {
         return;
       }
 
+      // The character is already in the world on a live-looking descriptor
+      // (often this player's own dead phone socket) and the nanny asks whether
+      // to take the body over. Only after the password checked out, and a login
+      // from this form is exactly that request: say yes. Gated on a login of
+      // ours being in flight, so a player typing in the raw terminal still
+      // answers for themselves.
       if (step === 'reconnect_confirm') {
         if (loginInFlight.current) sendNow('yes');
         return;
