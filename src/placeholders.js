@@ -16,7 +16,9 @@
 //   opener.
 // - read/look carry no nonce, so their parts must pass an allowlist (letters,
 //   digits, space, _ ' . -) after entity decoding. Server keywords never hold
-//   anything else. A refused one prints its label as plain text.
+//   anything else. A refused one prints its label as plain text. Their parts
+//   hold no '<' or '>' either, so a refused one never spans server markup
+//   (a closing tag, an <hc>) and deletes it.
 // - A cmd link is refused when an opener that never completed a placeholder,
 //   or a cmd placeholder with a wrong nonce, sits earlier in the text: that is
 //   player text inside, or right before, a server link, positioned to borrow
@@ -59,7 +61,7 @@ var OPENER = /\[(?:cmd|fill|read|look)=/i;
 var PLACEHOLDER = new RegExp(
   '\\[(?:' +
     'map=([-0-9a-z_]{1,15})\\.are' +
-    '|(read|look)=([^,[\\]]{1,200}),see=([^[\\]]{1,30})' +
+    '|(read|look)=([^,[\\]<>]{1,200}),see=([^[\\]<>]{1,30})' +
     '|(cmd|fill)=([^,[\\]]{1,200}),see=([^[\\]]{1,120}),nonce=([A-Za-z0-9]{8})' +
   ')\\]',
   'gi'

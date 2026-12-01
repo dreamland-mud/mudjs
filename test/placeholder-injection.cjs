@@ -128,6 +128,9 @@ const cases = {
   dollar_pattern_label: [cmd('oedit $1', "$'x"), ["oedit $'x"]],
   whois_alts: [cmd('whois Trank', 'Trank') + ' ' + cmd('alts Inis', 'pair'), ['whois Trank', 'alts Inis']],
   ed_then_cmd: ['[read=sign,see=sign] ' + cmd('whois Trank', 'Trank'), ["examine 'sign'", 'whois Trank']],
+  // A refused read/look must not span server markup and delete what is between.
+  ed_spans_markup: [player('[look=x') + '<span class="fg-G">keep</span>' + player(',see=z]'), [], r => r.text.includes('keep')],
+  ed_spans_hc: [player('[read=x') + '<hc>who</hc>' + player(' y,see=x]'), [], r => r.text.includes('who')],
   refused_ed_then_cmd: [player('[look=a|b,see=c] ') + cmd('whois Trank', 'Trank'), ['whois Trank']],
 
   // --- round 3: fake nonce tails, long labels, collateral of a stray opener

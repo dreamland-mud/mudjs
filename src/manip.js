@@ -181,8 +181,8 @@ function manipParseAndReplace(span) {
   // With a cmd attribute -- "<hc cmd='path 3001'>Market Square</hc>" -- the
   // label and the command it sends are allowed to differ.
   //
-  // That split is only safe behind an allowlist. The server strips player-typed
-  // {h tags from titles (title.cpp) and from channels, notes, descriptions and
+  // That split is only safe behind an allowlist. The server refuses {h tags in
+  // titles (title.cpp) and strips them from channels, notes, descriptions and
   // other free text (mudtags_strip_web), but any path it misses would reach
   // other players intact, so an arbitrary cmd attribute would be a phishing
   // tool: an innocent-looking room name hiding
