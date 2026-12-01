@@ -102,10 +102,15 @@ function dayLabel(at, lang) {
 // become real colour only after colorParseAndReplace rewrites them as spans
 // with the palette's class names. Skipping it left the panel grey and printed
 // raw tags into the quoted line.
+//
+// The panel renders no menus, so the <r> and <m> tags the server lets through
+// inside {Iw (mudtags.cpp need_escape) are unwrapped here the way the
+// terminal unwraps <r>: their text stays, their attributes never reach the page.
 function paint(text) {
   const span = $('<span/>');
   span.html(ansi2html(String(text || '')));
   manip.colorParseAndReplace(span);
+  manip.unwrapTags(span, 'r, m');
   return span.html();
 }
 

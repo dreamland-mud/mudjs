@@ -164,14 +164,20 @@ function safeExplicitAction(value) {
   return safe ? value : null;
 }
 
+// Unwrap every tag matching selector: its contents stay, the tag and its
+// attributes (an inline handler) go.
+function unwrapTags(span, selector) {
+  span.find(selector).each(function () {
+    $(this).replaceWith($(this).contents());
+  });
+}
+
 function manipParseAndReplace(span) {
   // Inside a {Iw section the server leaves '<' unescaped when it opens an <m
   // or <r tag (mudtags.cpp need_escape). Nothing on the server emits <r>, and
   // nothing here renders it, so any <r> is player text that slipped past a
   // filter: unwrap it before its attributes (an inline handler) reach the page.
-  span.find('r').each(function () {
-    $(this).replaceWith($(this).contents());
-  });
+  unwrapTags(span, 'r');
 
   /* Bracket placeholders -- [map=file.are] zone map buttons, [read=...] extra
    * descriptions, [look=...] exits, nonce-checked [cmd=...] links -- in one
@@ -268,7 +274,7 @@ function manipParseAndReplace(span) {
           .addClass('manip-link')
           .attr('data-action', 'help ' + id)
           .attr('data-echo', t('echo.help') + ' ' + id)
-          .append(label)
+          .text(label)
           .get(0).outerHTML +
         '&nbsp;'.repeat(spaceEnd);
       return result;
@@ -343,6 +349,9 @@ function manipParseAndReplace(span) {
       if (cmd.trim().length === 0) return;
       var action = cmd.replace(/\$/, id);
       // Menu entry visible to the user will only contain a meaningful word, without IDs or $ placeholders.
+      // The commands carry names players choose (a pocket in 'look in $:name'),
+      // and the browser has already decoded the attribute's entities: the label
+      // goes in as text, never parsed.
       var label = cmd.replace(/( *\$ *| *[0-9]{5,}|\.'.*')/g, '');
       menu.append(
         $('<a/>')
@@ -350,7 +359,7 @@ function manipParseAndReplace(span) {
           .addClass('manip-item')
           .attr('data-action', action)
           .attr('href', '#')
-          .append(label)
+          .text(label)
       );
     }
 
@@ -395,4 +404,5 @@ function manipParseAndReplace(span) {
 export default {
   manipParseAndReplace,
   colorParseAndReplace,
+  unwrapTags,
 };

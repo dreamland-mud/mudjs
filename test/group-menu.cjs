@@ -151,6 +151,37 @@ $(function () {
   hover(r.el);
   check('r_tag_nested', r.el.querySelectorAll('r').length === 0 && handlerCount(r.el) === 0 && same(r.items, ['look 123']), JSON.stringify(r));
 
+  // A pocket name inside an item menu, the wire shape of 'look in rack':
+  // the server turns < and > into entities, and the browser turns them back
+  // inside the c attribute. The menu entry must show it as text.
+  const evil = '&lt;img src=x onerror=window.PWNED=6&gt;';
+  r = render(`<m c="look in $:${evil},get all $:${evil}," i="123">${evil}</m>`);
+  check('pocket_label_text', r.el.querySelectorAll('img').length === 0 && handlerCount(r.el) === 0
+    && same(r.items, ['look in 123:<img src=x onerror=window.PWNED=6>', 'get all 123:<img src=x onerror=window.PWNED=6>'])
+    && [...r.el.querySelectorAll('.dropdown-menu .dropdown-item')].every(a => a.textContent.includes('<img')), JSON.stringify(r));
+
+  // The local (l) commands go through the same entry builder.
+  r = render(`<m l="look in $:${evil}," i="123">box</m>`);
+  check('pocket_local_text', r.el.querySelectorAll('img').length === 0 && handlerCount(r.el) === 0, JSON.stringify(r));
+
+  // A help link label is text too.
+  r = render('<hh>&lt;img src=x onerror=window.PWNED=7&gt;</hh>');
+  check('help_label_text', r.el.querySelectorAll('img').length === 0 && handlerCount(r.el) === 0 && r.text.includes('<img'), JSON.stringify(r.text));
+
+  // The chat panel paints colour only, no menus: it unwraps <r> and <m>
+  // with the same helper the terminal uses for <r>.
+  try {
+    const chat = $('<span/>');
+    chat.html('<c c="fgbw">Vasya</c> says <r onmouseover="window.PWNED=8">hi</r> <m i="1" c="look $" onmouseover="window.PWNED=9">sword</m>');
+    manip.colorParseAndReplace(chat);
+    manip.unwrapTags(chat, 'r, m');
+    $('#term').empty().append(chat);
+    hover(chat[0]);
+    check('chat_unwrap', chat[0].querySelectorAll('r, m').length === 0 && handlerCount(chat[0]) === 0 && chat[0].textContent === 'Vasya says hi sword', JSON.stringify(chat[0].textContent));
+  } catch (e) {
+    check('chat_unwrap', false, e.message);
+  }
+
   check('no script ran', dom.window.PWNED === undefined);
   process.exit(failed ? 1 : 0);
 });
