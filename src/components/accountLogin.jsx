@@ -426,6 +426,23 @@ export default function AccountLogin() {
       // from this form is exactly that request: say yes. Gated on a login of
       // ours being in flight, so a player typing in the raw terminal still
       // answers for themselves.
+      // The password checked out, but the character has no account and the
+      // account wall is up: the nanny asks for a link in the terminal, and no
+      // prompt comes until it is done. Reveal the terminal now, or the login
+      // watchdog would read the wait as a wrong password.
+      if (step === 'account_wall') {
+        if (loginInFlight.current || driving.current) {
+          driving.current = false;
+          driveAnswers.current = null;
+          if (driveTimer.current) { clearTimeout(driveTimer.current); driveTimer.current = null; }
+          clearTimers();
+          setBusy('');
+          setPhase('revealing');
+          later(() => setPhase('hidden'), REVEAL_MS);
+        }
+        return;
+      }
+
       if (step === 'reconnect_confirm') {
         if (loginInFlight.current) sendNow('yes');
         return;
