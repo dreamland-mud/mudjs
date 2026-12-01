@@ -137,6 +137,20 @@ $(function () {
   r = render('<m i="123" c="look $,wear $">sword</m>');
   check('item_menu', same(r.toggles, ['sword']) && same(r.items, ['look 123', 'wear 123']), JSON.stringify(r));
 
+  // <r>: the server lets '<r ' through unescaped inside {Iw, and nothing
+  // renders it. A title that got one past the filter must lose the tag and
+  // its handlers, and keep its text.
+  const handlerCount = el => [...el.querySelectorAll('*')].filter(e => [...e.attributes].some(a => /^on/i.test(a.name))).length;
+  const hover = el => el.querySelectorAll('*').forEach(e => e.dispatchEvent(new dom.window.MouseEvent('mouseover', { bubbles: true })));
+  r = render(`Vasya <r onmouseover="window.PWNED=1" tabindex=0 autofocus onfocus="window.PWNED=2">the Brave</r> is here.`);
+  hover(r.el);
+  check('r_tag_dropped', r.el.querySelectorAll('r').length === 0 && handlerCount(r.el) === 0 && r.text === 'Vasya the Brave is here.', JSON.stringify(r.text));
+
+  // Nested, and inside an item menu: every <r> goes, the menu still works.
+  r = render('<r onclick="window.PWNED=3"><r onmouseover="window.PWNED=4">x</r></r> <m i="123" c="look $"><r onmouseover="window.PWNED=5">sword</r></m>');
+  hover(r.el);
+  check('r_tag_nested', r.el.querySelectorAll('r').length === 0 && handlerCount(r.el) === 0 && same(r.items, ['look 123']), JSON.stringify(r));
+
   check('no script ran', dom.window.PWNED === undefined);
   process.exit(failed ? 1 : 0);
 });
