@@ -715,6 +715,20 @@
    "license": "CC0 1.0"
   },
   {
+   "name": "combat/read",
+   "type": "combat",
+   "file": "combat/read.mp3",
+   "label": {
+    "en": "Perfect read",
+    "ru": "Разгадано",
+    "ua": "Розгадано"
+   },
+   "title": "Powerup/success.wav",
+   "author": "GabrielAraujo",
+   "source": "https://freesound.org/people/GabrielAraujo/sounds/242501/",
+   "license": "CC0 1.0"
+  },
+  {
    "name": "combat/shield",
    "type": "combat",
    "file": "combat/shield.mp3",
@@ -740,6 +754,48 @@
    "title": "Middle Ages War Cry 2.wav",
    "author": "joelcarrsound",
    "source": "https://freesound.org/people/joelcarrsound/sounds/521832/",
+   "license": "CC0 1.0"
+  },
+  {
+   "name": "combat/tell_blade",
+   "type": "combat",
+   "file": "combat/tell_blade.mp3",
+   "label": {
+    "en": "Tell: blade stance",
+    "ru": "Сигнал: стойка клинка",
+    "ua": "Сигнал: стійка клинка"
+   },
+   "title": "unsheath_sword.wav",
+   "author": "Qat",
+   "source": "https://freesound.org/people/Qat/sounds/107589/",
+   "license": "CC0 1.0"
+  },
+  {
+   "name": "combat/tell_flow",
+   "type": "combat",
+   "file": "combat/tell_flow.mp3",
+   "label": {
+    "en": "Tell: flow stance",
+    "ru": "Сигнал: стойка потока",
+    "ua": "Сигнал: стійка потоку"
+   },
+   "title": "whoosh 24",
+   "author": "qubodup",
+   "source": "https://freesound.org/people/qubodup/sounds/60011/",
+   "license": "CC0 1.0"
+  },
+  {
+   "name": "combat/tell_spell",
+   "type": "combat",
+   "file": "combat/tell_spell.mp3",
+   "label": {
+    "en": "Tell: spell stance",
+    "ru": "Сигнал: стойка чар",
+    "ua": "Сигнал: стійка чарів"
+   },
+   "title": "Retro Spell SFX",
+   "author": "suntemple",
+   "source": "https://freesound.org/people/suntemple/sounds/253176/",
    "license": "CC0 1.0"
   },
   {
