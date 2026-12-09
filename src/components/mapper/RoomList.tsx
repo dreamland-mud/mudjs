@@ -3,6 +3,7 @@ import type { AreaLayout } from './types.js';
 import { sectorLabel, sectorStyle } from './sectors.js';
 import { t, nameFor, exitsPhrase, zLabel, type Locale } from './i18n.js';
 import { sendHotKeyCmd } from '../sysCommands/hotkeySend';
+import { scrollWithin } from './scrollWithin';
 
 interface Props {
   layout: AreaLayout;
@@ -112,7 +113,7 @@ export function RoomList({ layout, locale, currentVnum, selectedVnum, drawerOpen
 
   // Bring the current room into view when the list opens or the area changes (no focus move).
   useEffect(() => {
-    currentRef.current?.scrollIntoView({ block: 'nearest' });
+    scrollWithin(currentRef.current, false);
   }, [layout.meta.file]);
 
   // Activation and navigation keys stay here: the global cmdinput keydown handler would
