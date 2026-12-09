@@ -9,6 +9,7 @@ import lastLocation from '../location';
 import { Search } from './mapper/Search';
 import GraphMapPane from './mapper/GraphMapPane';
 import { useGraphMapper } from './mapper/useGraphMapper';
+import { scrollWithin } from './mapper/scrollWithin';
 import { t, setLocale, localeFromLang, nameFor } from './mapper/i18n.js';
 import './mapper/mapper.css';
 
@@ -123,7 +124,7 @@ const AsciiMapBody = ({ location, apiRef }) => {
   const recenterPosition = () => {
     const $active = $(mapElement.current).find('.room.active');
     if (!$active.length) return;
-    $active.get(0).scrollIntoView({ block: 'center', inline: 'center' });
+    scrollWithin($active.get(0), true);
   };
 
   const highlightPosition = useCallback(() => {
