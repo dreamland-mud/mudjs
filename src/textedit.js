@@ -7,7 +7,11 @@ import { t } from './i18n';
 import { screenreaderOn } from './review';
 import { editorFontSize } from './properties';
 
+// Monaco loads from a CDN. Until it is up (or if it never loads: a blocked
+// CDN, an old browser) both stay undefined and the editor runs on the plain
+// textarea, so webedit always opens.
 let monacoEditor;
+let monacoApi;
 
 // The plain textarea replaces Monaco for screen-reader users; the choice is
 // remembered per browser. With no choice yet, config screenreader picks plain.
@@ -38,8 +42,10 @@ function applyLabels() {
 }
 
 function setPlain(on) {
-  if (on) plainBox().val(monacoEditor.getValue());
-  else monacoEditor.setValue(plainBox().val());
+  if (!monacoEditor) on = true;
+  if (on) {
+    if (monacoEditor) plainBox().val(monacoEditor.getValue());
+  } else monacoEditor.setValue(plainBox().val());
 
   $('#textedit-modal .editor').toggle(!on);
   plainBox().toggle(on);
@@ -52,12 +58,12 @@ function setPlain(on) {
   else monacoEditor.focus();
 }
 
-const editorValue = () => (isPlain() ? plainBox().val() : monacoEditor.getValue());
+const editorValue = () => (isPlain() || !monacoEditor ? plainBox().val() : monacoEditor.getValue());
 
 // Wrap the selection (or the cursor) in markup; with nothing selected the
 // cursor lands between the two halves, ready to type.
 function wrapSelection(before, after) {
-  if (isPlain()) {
+  if (isPlain() || !monacoEditor) {
     const el = plainBox()[0];
     const { selectionStart: s, selectionEnd: e, value } = el;
     el.value = value.slice(0, s) + before + value.slice(s, e) + after + value.slice(e);
@@ -113,7 +119,11 @@ function initHelpIds() {
 }
 
 $(document).ready(function () {
+  // Ctrl+K: make the selection a clickable command, {y{hc...{x.
+  const commandLink = () => wrapSelection('{y{hc', '{x');
+
   loader.init().then(monaco => {
+    monacoApi = monaco;
     defineMonokai(monaco);
 
     const editorElement = $('#textedit-modal .editor')[0];
@@ -148,69 +158,73 @@ $(document).ready(function () {
       automaticLayout: true,
     });
 
-    // Ctrl+K: make the selection a clickable command, {y{hc...{x.
-    const commandLink = () => wrapSelection('{y{hc', '{x');
     monacoEditor.addAction({
       id: 'dl-command-link',
       label: 'Clickable command {y{hc...{x',
       keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyK],
       run: commandLink,
     });
-    plainBox().on('keydown', function (e) {
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        commandLink();
-      }
-    });
+  }).catch(err => console.log('Monaco did not load, the editor stays plain text.', err));
 
-    $('#textedit-modal .plain-button').on('click', function (e) {
+  // Monaco-independent wiring: registered at once, so webedit opens on the
+  // plain textarea even when Monaco is still loading or failed to load.
+  plainBox().on('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
       e.preventDefault();
-      setPlain(!isPlain());
-    });
+      commandLink();
+    }
+  });
 
-    $('#rpc-events').on('rpc-editor_open', function (e, text, arg) {
-      applyLabels();
-      const fontSize = editorFontSize();
+  $('#textedit-modal .plain-button').on('click', function (e) {
+    e.preventDefault();
+    setPlain(!isPlain());
+  });
+
+  $('#rpc-events').on('rpc-editor_open', function (e, text, arg) {
+    applyLabels();
+    const fontSize = editorFontSize();
+    plainBox().css('font-size', fontSize + 'px');
+    // fedit and bedit props open with 'json': highlight and validate it, and
+    // drop the 80-column terminal layout that only suits in-game text.
+    const json = arg === 'json';
+    if (monacoEditor) {
       monacoEditor.updateOptions({ fontSize });
-      plainBox().css('font-size', fontSize + 'px');
-      // fedit and bedit props open with 'json': highlight and validate it, and
-      // drop the 80-column terminal layout that only suits in-game text.
-      const json = arg === 'json';
-      monaco.editor.setModelLanguage(monacoEditor.getModel(), json ? 'json' : 'plaintext');
+      monacoApi.editor.setModelLanguage(monacoEditor.getModel(), json ? 'json' : 'plaintext');
       monacoEditor.updateOptions({
         lineNumbers: json ? 'on' : 'off',
         wordWrap: json ? 'off' : 'bounded',
         rulers: json ? [] : [80],
       });
       monacoEditor.setValue(text || '');
-      plainBox().val(text || '');
-      const plain = loadPlainPref();
-      $('#textedit-modal .editor').toggle(!plain);
-      plainBox().toggle(plain);
-      $('#textedit-modal .plain-button').attr('aria-pressed', plain ? 'true' : 'false');
-      $('#textedit-modal').modal('show');
-      if (plain) $('#textedit-modal').one('shown.bs.modal', () => plainBox().focus());
+    }
+    plainBox().val(text || '');
+    const plain = loadPlainPref() || !monacoEditor;
+    $('#textedit-modal .plain-button').toggle(!!monacoEditor);
+    $('#textedit-modal .editor').toggle(!plain);
+    plainBox().toggle(plain);
+    $('#textedit-modal .plain-button').attr('aria-pressed', plain ? 'true' : 'false');
+    $('#textedit-modal').modal('show');
+    if (plain) $('#textedit-modal').one('shown.bs.modal', () => plainBox().focus());
 
-      if (arg === 'help') {
-        $('#textedit-modal input').show();
-        initHelpIds();
-      } else {
-        $('#textedit-modal input').hide();
-      }
+    if (arg === 'help') {
+      $('#textedit-modal input').show();
+      initHelpIds();
+    } else {
+      $('#textedit-modal input').hide();
+    }
 
-      $('#textedit-modal .save-button')
-        .off()
-        .click(function (e) {
-          e.preventDefault();
-          rpccmd('editor_save', editorValue());
-        });
+    $('#textedit-modal .save-button')
+      .off()
+      .click(function (e) {
+        e.preventDefault();
+        rpccmd('editor_save', editorValue());
+      });
 
-      $('#textedit-modal .cancel-button')
-        .off()
-        .click(function (e) {
-          e.preventDefault();
-          $('#textedit-modal').modal('hide');
-        });
-    });
+    $('#textedit-modal .cancel-button')
+      .off()
+      .click(function (e) {
+        e.preventDefault();
+        $('#textedit-modal').modal('hide');
+      });
   });
 });
