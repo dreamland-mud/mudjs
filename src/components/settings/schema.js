@@ -15,6 +15,7 @@ export const AUTOBUFF_PAGE = 'autobuff';
 export const TRIGGERS_PAGE = 'triggers';
 export const SOUND_PAGE = 'sound';
 export const ACCESS_PAGE = 'access';
+export const MOTION_PAGE = 'motion';
 export const SYSACTIONS_PAGE = 'sysactions';
 export const TOOLS_PAGE = 'tools';
 export const ALIASES_PAGE = 'aliases';
@@ -54,6 +55,13 @@ function accessSection(lang) {
         kind: 'access',
         label: t('cfg.page.access', lang),
         search: 'accessibility screen reader nvda talkback voiceover review sounds доступность чтец доступність читач',
+        options: [],
+      },
+      {
+        key: MOTION_PAGE,
+        kind: 'motion',
+        label: t('cfg.page.motion', lang),
+        search: 'motion animation pulse glow lag slow effects анимация пульсация свечение лаги тормозит эффекты анімація пульсація світіння лагає гальмує ефекти',
         options: [],
       },
       // The client's own windows and actions, once there are any.

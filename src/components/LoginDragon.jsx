@@ -2,6 +2,7 @@ import React, { useRef, useEffect, forwardRef, useImperativeHandle } from 'react
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import '../login-dragon.css';
+import { motionReduced } from '../motion.js';
 
 // The ghost-dragon that perches behind the login card: a rigged Meshy drake in obsidian
 // with glowing cyan eyes/cracks and a blue-cyan arcane orb whose core is a white->brand
@@ -54,7 +55,7 @@ const LoginDragon = forwardRef(function LoginDragon({ live = true }, ref) {
 
   useEffect(() => {
     if (!live) return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; // poster stays, no WebGL
+    if (motionReduced()) return; // poster stays, no WebGL (system setting or the client switch)
     const host = hostRef.current;
     if (!host) return;
     let raf = 0, renderer = null, disposed = false;

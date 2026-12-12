@@ -1,0 +1,44 @@
+/*
+ * Reduce motion switch (motion.js, Settings > Accessibility > Motion).
+ * html.reduce-motion stops every animation and transition, then repeats the
+ * steady looks of the prefers-reduced-motion blocks where "no animation" alone
+ * would leave a layer blank or wrong. Keep these in step with those blocks:
+ * theme-parchment.css (state glow, boss flash, bar gems, pc-focus-orbit),
+ * focus-orbit.css, dsControls.css, account-login.css, login-dragon.css.
+ */
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* state glow: both layers held half-way (mid-strength glow of each state) */
+html.reduce-motion body[data-glow] .terminal-glow::after { opacity: .5; will-change: auto; }
+html.reduce-motion body[data-glow^="shape-"] .terminal-glow::before { opacity: .5; }
+
+/* boss phase flash: a steady tint for the same 1.5 s instead of the burst */
+html.reduce-motion body[data-flash] .terminal-flash { opacity: calc(var(--flash-peak) * .5); }
+
+/* bar gems: no halo */
+html.reduce-motion .pbar-gem::before { opacity: 0; }
+
+/* focus glows: one steady even glow */
+html.reduce-motion .focus-orbit__a,
+html.reduce-motion .focus-orbit__b { transform: none; }
+html.reduce-motion .focus-orbit__a { opacity: calc(0.6 * var(--orbit-k)); }
+html.reduce-motion .focus-orbit__b { display: none; }
+html.reduce-motion .ds-select:focus,
+html.reduce-motion .form-control:focus,
+html.reduce-motion #help input:focus,
+html.reduce-motion .dl-mapper-root .search-input:focus,
+html.reduce-motion .dl-mapper-root .select:focus-visible {
+  filter: drop-shadow(0 0 7px rgba(187, 134, 252, .6));
+}
+
+/* login card: steady rim and portal, no orbit on the inputs */
+html.reduce-motion .acc-rim-peak { opacity: 0.3; }
+html.reduce-motion .acc-portal-glow { opacity: 0.83; }
+html.reduce-motion .acc-input-wrap .focus-orbit { display: none; }
+html.reduce-motion .acc-input:focus { background: rgba(0, 0, 0, 0.35); }
+html.reduce-motion .login-dragon .ld-scene { display: none; }

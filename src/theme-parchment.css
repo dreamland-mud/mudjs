@@ -1044,19 +1044,28 @@ body.mud-fighting form#input {
 .pbar-val b{font-weight:700}
 /* gem: faceted jewel SVG (Figma 1026:1934) inlined by stats.jsx; its base facets
    are currentColor, so color drives the jewel while the gold socket ring stays put.
-   The drop-shadows are the coloured glow + the dark cast-shadow from the Figma node. */
+   The drop-shadows are the coloured glow + the dark cast-shadow from the Figma node,
+   static on the svg. The pulse is a soft halo behind it (::before) that fades by
+   OPACITY only. It used to animate the filter itself, which repainted the three
+   gems on every frame for as long as the client was open and made it lag. The
+   halo is a sibling of the svg, never inside the filter, so the filter is not
+   re-run either. */
 .pbar-gem{
   position:absolute;left:-1px;top:50%;transform:translateY(-50%);z-index:4;
   width:18px;height:18px;line-height:0;color:var(--gem);
+}
+.pbar-gem svg{display:block;width:100%;height:100%;position:relative;
+  filter:drop-shadow(0 0 2px var(--gem)) drop-shadow(2px 0 3px rgba(0,0,0,.35))}
+.pbar-gem::before{
+  content:'';position:absolute;inset:-8px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,var(--gem) 30%,transparent);
+  opacity:0;will-change:opacity;
   animation:pbar-gem-pulse 2.4s ease-in-out infinite;
 }
-.pbar-gem svg{display:block;width:100%;height:100%}
-@keyframes pbar-gem-pulse{
-  0%,100%{filter:drop-shadow(0 0 2px var(--gem)) drop-shadow(2px 0 3px rgba(0,0,0,.35))}
-  50%{filter:drop-shadow(0 0 6px var(--gem)) drop-shadow(2px 0 3px rgba(0,0,0,.35))}
-}
+@keyframes pbar-gem-pulse{0%,100%{opacity:0}50%{opacity:.4}}
 @media (prefers-reduced-motion:reduce){
-  .pbar-gem{animation:none;filter:drop-shadow(0 0 3px var(--gem)) drop-shadow(2px 0 3px rgba(0,0,0,.35))}
+  .pbar-gem::before{animation:none;opacity:0}
+  .pbar-gem svg{filter:drop-shadow(0 0 3px var(--gem)) drop-shadow(2px 0 3px rgba(0,0,0,.35))}
 }
 @media (max-width:599px){
   .pbar{height:11px}
