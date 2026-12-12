@@ -437,7 +437,7 @@ td.v-bottom{vertical-align:bottom}
   background-color:var(--rf-well);color:#f2ead6;border:1px solid var(--gold-deep);
   margin:0;padding-left:2rem;font-size:1.1em;border-radius:5px;
 }
-#help input:focus{background-color:#000;outline:none;border-color:var(--gold);box-shadow:0 0 12px rgba(187,134,252,.75)}
+#help input:focus{background-color:#000;outline:none;border-color:var(--gold)}
 /* search box + book button (help contents) on one row */
 #help-table.help-row{display:flex;align-items:center;gap:6px}
 /* the id selector above outranks .collapse:not(.show), so the minus button needs its own hide */
@@ -1333,6 +1333,14 @@ form#input{position:relative}
 form#input input:focus,.form-control:focus,#help input:focus,
 .dl-mapper-root .search-input:focus,.dl-mapper-root .select:focus,
 .dl-mapper-root .select:focus-visible{outline:none}
+/* Contrast themes (forced colors) drop box-shadow, so the halo fields would show
+   no focus at all there: give them a real outline in the system colour. */
+@media (forced-colors:active){
+  .form-control:focus,#help input:focus,.dl-mapper-root .search-input:focus,
+  .dl-mapper-root .select:focus-visible,.ds-select:focus,.cfg-search:focus{
+    outline:2px solid Highlight !important;outline-offset:1px;
+  }
+}
 /* fighting owns the input border (red); drop the purple orbit while it holds */
 body.mud-fighting form#input:focus-within{border-color:#cc0000}
 body.mud-fighting form#input .focus-orbit{display:none}

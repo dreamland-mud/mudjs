@@ -3,8 +3,9 @@
  * (Settings > Accessibility > Motion) or the system's reduce-motion setting is.
  * It stops every animation and transition, then repeats the steady looks of the
  * prefers-reduced-motion blocks where "no animation" alone would leave a layer
- * blank or wrong. Keep these in step with those blocks: theme-parchment.css
- * (state glow, boss flash, bar gems), focus-orbit.css, account-login.css,
+ * blank or wrong. The media blocks stay as the fallback for a page where
+ * motion.js has not run yet, so keep the two in step: theme-parchment.css (state
+ * glow, boss flash, bar gems), focus-orbit.css, account-login.css,
  * login-dragon.css.
  */
 html.reduce-motion *,

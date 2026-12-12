@@ -38,7 +38,8 @@ export function motionReduced() {
   return switchOn || systemReducesMotion();
 }
 
-// cb() on any change of motionReduced(); returns the unsubscribe.
+// cb() whenever the switch or the system setting may have changed (it can fire
+// with nothing changed: read motionReduced() and compare); returns the unsubscribe.
 export function onMotionChange(cb) {
   listeners.add(cb);
   return () => listeners.delete(cb);

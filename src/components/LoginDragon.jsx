@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, forwardRef, useImperativeHandle } from 'react';
+import React, { useRef, useEffect, useState, forwardRef, useImperativeHandle } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import '../login-dragon.css';
@@ -52,13 +52,17 @@ const LoginDragon = forwardRef(function LoginDragon({ live = true }, ref) {
     shake: () => api.current.shake(),
     cover: on => api.current.cover(on),
   }), []);
+  // Reduce motion (system setting or the client switch) tears the scene down and
+  // leaves the poster; turning it off builds the scene again from scratch.
+  const [reduced, setReduced] = useState(motionReduced());
+  useEffect(() => onMotionChange(() => setReduced(motionReduced())), []);
 
   useEffect(() => {
     if (!live) return;
-    if (motionReduced()) return; // poster stays, no WebGL (system setting or the client switch)
+    if (reduced) return; // poster stays, no WebGL
     const host = hostRef.current;
     if (!host) return;
-    let raf = 0, renderer = null, disposed = false, dressed = false;
+    let raf = 0, renderer = null, disposed = false;
 
     try {
       let W = host.clientWidth, H = host.clientHeight;
@@ -220,8 +224,7 @@ const LoginDragon = forwardRef(function LoginDragon({ live = true }, ref) {
           setTex('normal.png', false, (m, tx) => { m.normalMap = tx; });
           setTex('mr.png', false, (m, tx) => { m.roughnessMap = tx; m.metalnessMap = tx; m.metalness = 1.0; m.roughness = 1.0; });
 
-          dressed = true;
-          if (posterRef.current && !motionReduced()) posterRef.current.style.display = 'none';
+          if (posterRef.current) posterRef.current.style.display = 'none';
         } catch (e) { /* leave the poster up if the model can't be dressed */ }
       }, undefined, () => { /* GLB failed to load: poster stays */ });
 
@@ -355,9 +358,6 @@ const LoginDragon = forwardRef(function LoginDragon({ live = true }, ref) {
           Math.abs(coverOn - coverK) > 0.002;
       }
       function tick() {
-        // Reduce motion turned on while the scene runs: motion.css hides it, so
-        // stop drawing. onMotionChange below starts it again when it goes off.
-        if (motionReduced()) { raf = 0; return; }
         raf = requestAnimationFrame(tick);
         const t = clock.getElapsedTime();
         if (!busy(t) && t - lastDraw < 1 / IDLE_FPS - 0.004) return;
@@ -367,14 +367,6 @@ const LoginDragon = forwardRef(function LoginDragon({ live = true }, ref) {
       }
       tick();
 
-      // The poster stands in for the hidden scene while motion is reduced.
-      const offMotion = onMotionChange(() => {
-        if (disposed) return;
-        const reduced = motionReduced();
-        if (posterRef.current && dressed) posterRef.current.style.display = reduced ? '' : 'none';
-        if (!reduced && !raf) tick();
-      });
-
       const onResize = () => {
         W = host.clientWidth; H = host.clientHeight; renderer.setSize(W, H); fitView();
         activeAt = clock.getElapsedTime();
@@ -383,7 +375,6 @@ const LoginDragon = forwardRef(function LoginDragon({ live = true }, ref) {
 
       return () => {
         disposed = true;
-        offMotion();
         cancelAnimationFrame(raf);
         removeEventListener('pointermove', onMove);
         removeEventListener('resize', onResize);
@@ -410,7 +401,7 @@ const LoginDragon = forwardRef(function LoginDragon({ live = true }, ref) {
       if (renderer) { try { renderer.dispose(); } catch (_) { /* ignore */ } }
       return () => { disposed = true; if (raf) cancelAnimationFrame(raf); };
     }
-  }, [live]);
+  }, [live, reduced]);
 
   return (
     <div className="login-dragon" aria-hidden="true">
