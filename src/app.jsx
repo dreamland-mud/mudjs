@@ -21,6 +21,7 @@ import { t } from './i18n';
 import './a11yStrings';
 import $ from 'jquery';
 import { screenReaderMode, SR_CHANGED } from './review';
+import { motionReduced } from './motion';
 
 const propertiesStorage = PropertiesStorage;
 
@@ -214,7 +215,7 @@ const MobileApp = () => {
   const goTo = i => {
     const el = pagerRef.current;
     if (!el) return;
-    el.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' });
+    el.scrollTo({ left: i * el.clientWidth, behavior: motionReduced() ? 'auto' : 'smooth' });
   };
 
   return (

@@ -209,7 +209,7 @@ body{
   background:var(--rf-well);border:1px solid var(--gold-deep);border-radius:var(--radius);
   box-shadow:inset 0 1px 5px rgba(0,0,0,.6);
 }
-.form-control:focus{outline:none;border-color:var(--gold);box-shadow:inset 0 1px 5px rgba(0,0,0,.6),0 0 0 2px rgba(198,162,78,.25)}
+.form-control:focus{outline:none;border-color:var(--gold);box-shadow:inset 0 1px 5px rgba(0,0,0,.6),0 0 0 2px rgba(198,162,78,.25),0 0 12px rgba(187,134,252,.75)}
 .form-group{margin-bottom:1rem}
 
 /* tables (panel widgets use plain .table plus custom ids) */
@@ -1044,19 +1044,28 @@ body.mud-fighting form#input {
 .pbar-val b{font-weight:700}
 /* gem: faceted jewel SVG (Figma 1026:1934) inlined by stats.jsx; its base facets
    are currentColor, so color drives the jewel while the gold socket ring stays put.
-   The drop-shadows are the coloured glow + the dark cast-shadow from the Figma node. */
+   The drop-shadows are the coloured glow + the dark cast-shadow from the Figma node,
+   static on the svg. The pulse is a soft halo behind it (::before) that fades by
+   OPACITY only. It used to animate the filter itself, which repainted the three
+   gems on every frame for as long as the client was open and made it lag. The
+   halo is a sibling of the svg, never inside the filter, so the filter is not
+   re-run either. */
 .pbar-gem{
   position:absolute;left:-1px;top:50%;transform:translateY(-50%);z-index:4;
   width:18px;height:18px;line-height:0;color:var(--gem);
+}
+.pbar-gem svg{display:block;width:100%;height:100%;position:relative;
+  filter:drop-shadow(0 0 2px var(--gem)) drop-shadow(2px 0 3px rgba(0,0,0,.35))}
+.pbar-gem::before{
+  content:'';position:absolute;inset:-8px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,var(--gem) 30%,transparent);
+  opacity:0;will-change:opacity;
   animation:pbar-gem-pulse 2.4s ease-in-out infinite;
 }
-.pbar-gem svg{display:block;width:100%;height:100%}
-@keyframes pbar-gem-pulse{
-  0%,100%{filter:drop-shadow(0 0 2px var(--gem)) drop-shadow(2px 0 3px rgba(0,0,0,.35))}
-  50%{filter:drop-shadow(0 0 6px var(--gem)) drop-shadow(2px 0 3px rgba(0,0,0,.35))}
-}
+@keyframes pbar-gem-pulse{0%,100%{opacity:0}50%{opacity:.4}}
 @media (prefers-reduced-motion:reduce){
-  .pbar-gem{animation:none;filter:drop-shadow(0 0 3px var(--gem)) drop-shadow(2px 0 3px rgba(0,0,0,.35))}
+  .pbar-gem::before{animation:none;opacity:0;will-change:auto}
+  .pbar-gem svg{filter:drop-shadow(0 0 3px var(--gem)) drop-shadow(2px 0 3px rgba(0,0,0,.35))}
 }
 @media (max-width:599px){
   .pbar{height:11px}
@@ -1118,7 +1127,6 @@ form#input input{flex:1 1 auto;min-width:0}
   background:linear-gradient(180deg,rgba(25,21,33,.9),rgba(13,11,18,.9));
   border:1px solid var(--gold-deep);
   box-shadow:inset 0 1px 0 rgba(230,205,134,.08),0 4px 12px rgba(0,0,0,.5);
-  -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
 }
 #nav .btn-ctrl{margin:0}
 #nav .btn-ctrl:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 10px var(--arcane-glow)}
@@ -1211,7 +1219,8 @@ form#input input{flex:1 1 auto;min-width:0}
 .aff-chip{font-size:12px}
 
 /* --- modal detailing --- */
-.modal-backdrop{-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+/* No backdrop blur here or on #nav: the state glow and the bar gems animate
+   under them, so the blur was redone on every frame. */
 /* modal close as a small gilded button (shared .modal-header .close) */
 .modal-header .close{
   width:26px;height:26px;padding:0;line-height:1;font-size:18px;border-radius:5px;opacity:1;cursor:pointer;
@@ -1282,7 +1291,7 @@ header.MuiPaper-root.MuiAppBar-root{ /* the widget-card top fill: stone-850 + ar
   color:var(--text) !important;box-shadow:inset 0 1px 5px rgba(0,0,0,.6) !important;
 }
 .dl-mapper-root .search-input:focus,.dl-mapper-root .select:focus-visible{
-  border-color:var(--gold) !important;box-shadow:inset 0 1px 5px rgba(0,0,0,.6) !important;
+  border-color:var(--gold) !important;box-shadow:inset 0 1px 5px rgba(0,0,0,.6),0 0 12px rgba(187,134,252,.75) !important;
 }
 /* map room search reads like the help search box: same magnifier, same field type,
    same placeholder. 32px = the gem buttons' visual height (30px box + the 1px outer
@@ -1315,26 +1324,21 @@ header.MuiPaper-root.MuiAppBar-root{ /* the widget-card top fill: stone-850 + ar
 
 /* --- one field, one focus glow: the arcane purple orbit, as Runeforge had ---
    The command line and the login inputs draw it with FocusOrbit (compositor-only
-   layers, focus-orbit.css); the rarer fields below keep the filter keyframes. */
+   layers, focus-orbit.css). The other fields (.form-control, the help and map
+   searches, .ds-select, the settings search) get a steady arcane box-shadow halo
+   in their own :focus rules: their old pc-focus-orbit keyframes animated a
+   drop-shadow filter, which re-filtered the whole field on every frame, worst on
+   the big read-only textareas of the tool windows. */
 form#input{position:relative}
 form#input input:focus,.form-control:focus,#help input:focus,
 .dl-mapper-root .search-input:focus,.dl-mapper-root .select:focus,
 .dl-mapper-root .select:focus-visible{outline:none}
-.form-control:focus,#help input:focus,
-.dl-mapper-root .search-input:focus,.dl-mapper-root .select:focus-visible{
-  animation:pc-focus-orbit 2.6s linear infinite;
-}
-@keyframes pc-focus-orbit{
-  0%    {filter:drop-shadow(0 -5px 7px rgba(187,134,252,.75)) drop-shadow(0 5px 6px rgba(128,67,202,.42));}
-  25%   {filter:drop-shadow(6px 0 8px rgba(187,134,252,.75)) drop-shadow(-6px 0 6px rgba(128,67,202,.42));}
-  50%   {filter:drop-shadow(0 5px 7px rgba(187,134,252,.75)) drop-shadow(0 -5px 6px rgba(128,67,202,.42));}
-  75%   {filter:drop-shadow(-6px 0 8px rgba(187,134,252,.75)) drop-shadow(6px 0 6px rgba(128,67,202,.42));}
-  100%  {filter:drop-shadow(0 -5px 7px rgba(187,134,252,.75)) drop-shadow(0 5px 6px rgba(128,67,202,.42));}
-}
-@media (prefers-reduced-motion:reduce){
-  .form-control:focus,#help input:focus,
-  .dl-mapper-root .search-input:focus,.dl-mapper-root .select:focus-visible{
-    animation:none;filter:drop-shadow(0 0 7px rgba(187,134,252,.6));
+/* Contrast themes (forced colors) drop box-shadow, so the halo fields would show
+   no focus at all there: give them a real outline in the system colour. */
+@media (forced-colors:active){
+  .form-control:focus,#help input:focus,.dl-mapper-root .search-input:focus,
+  .dl-mapper-root .select:focus-visible,.ds-select:focus,.cfg-search:focus{
+    outline:2px solid Highlight !important;outline-offset:1px;
   }
 }
 /* fighting owns the input border (red); drop the purple orbit while it holds */

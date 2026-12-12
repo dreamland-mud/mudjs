@@ -1,0 +1,43 @@
+/*
+ * Reduce motion (motion.js): html.reduce-motion is on when the player's switch
+ * (Settings > Accessibility > Motion) or the system's reduce-motion setting is.
+ * It stops every animation and transition, then repeats the steady looks of the
+ * prefers-reduced-motion blocks where "no animation" alone would leave a layer
+ * blank or wrong. The media blocks stay as the fallback for a page where
+ * motion.js has not run yet, so keep the two in step: theme-parchment.css (state
+ * glow, boss flash, bar gems), focus-orbit.css, account-login.css,
+ * login-dragon.css.
+ */
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* state glow: both layers held half-way (mid-strength glow of each state) */
+html.reduce-motion body[data-glow] .terminal-glow::after { opacity: .5; will-change: auto; }
+html.reduce-motion body[data-glow^="shape-"] .terminal-glow::before { opacity: .5; }
+
+/* boss phase flash: a steady tint for the same 1.5 s instead of the burst */
+html.reduce-motion body[data-flash] .terminal-flash { opacity: calc(var(--flash-peak) * .5); }
+
+/* bar gems: no halo, a slightly wider steady glow */
+html.reduce-motion .pbar-gem::before { opacity: 0; will-change: auto; }
+html.reduce-motion .pbar-gem svg { filter: drop-shadow(0 0 3px var(--gem)) drop-shadow(2px 0 3px rgba(0, 0, 0, .35)); }
+
+/* focus orbit (command line, login inputs): one steady even glow */
+html.reduce-motion .focus-orbit__a,
+html.reduce-motion .focus-orbit__b { transform: none; will-change: auto; }
+html.reduce-motion .focus-orbit__a { opacity: calc(0.6 * var(--orbit-k)); }
+html.reduce-motion .focus-orbit__b { display: none; }
+
+/* phone pager: jump between pages, no glide */
+html.reduce-motion .rf-pager { scroll-behavior: auto; }
+
+/* login card: steady rim and portal, no orbit on the inputs */
+html.reduce-motion .acc-rim-peak { opacity: 0.3; }
+html.reduce-motion .acc-portal-glow { opacity: 0.83; }
+html.reduce-motion .acc-input-wrap .focus-orbit { display: none; }
+html.reduce-motion .acc-input:focus { background: rgba(0, 0, 0, 0.35); }
+html.reduce-motion .login-dragon .ld-scene { display: none; }

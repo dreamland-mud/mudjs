@@ -11,7 +11,7 @@ import { store } from './store.js';
 // signal driven by body.mud-fighting, kept as-is.
 //
 // The heartbeat also tracks HP (both client-only, no server flag): the fight/rage/
-// near-death pulse quickens as you bleed out (body --beat, from hit/max_hit), and
+// near-death pulse quickens as you bleed out (--beat on .terminal-glow, from hit/max_hit), and
 // under 25% HP the whole vignette turns to a heavy dark-crimson throb -- you're
 // dying, so that owns the view over any other state.
 //
@@ -34,6 +34,24 @@ import { store } from './store.js';
 // stay: user scripts read them too.
 const STATE_KEYS = ['fight', 'rage', 'shape', 'blind', 'mind', 'faerie', 'poison', 'fade', 'hide'];
 
+// --beat lives on the glow layer, not on body: an inherited custom property on
+// body restyled the whole document, scrollback and all, on every combat prompt.
+// The HP fraction is rounded to 0.05 s steps and written only when it changes,
+// since each new value also retimes the running animation.
+function setBeat(value) {
+  const layer = document.querySelector('.terminal-glow');
+  if (!layer) return;
+  if (value === null) layer.style.removeProperty('--beat');
+  else if (layer.style.getPropertyValue('--beat') !== value) layer.style.setProperty('--beat', value);
+}
+
+function setGlow(glow) {
+  const body = document.body;
+  if ((body.dataset.glow || '') === glow) return;
+  if (glow) body.dataset.glow = glow;
+  else delete body.dataset.glow;
+}
+
 // Out of the world (quit, disconnect) no prompt comes to switch the accent off, so a
 // red fight vignette or a combat input stroke would sit over the login and the
 // roster. Drop it, and drop the stale flags from window.mudprompt so the next
@@ -41,8 +59,8 @@ const STATE_KEYS = ['fight', 'rage', 'shape', 'blind', 'mind', 'faerie', 'poison
 function clearState() {
   const body = document.body;
   body.classList.remove('mud-fighting', 'mud-rage');
-  delete body.dataset.glow;
-  body.style.removeProperty('--beat');
+  setGlow('');
+  setBeat(null);
   if (window.mudprompt)
     for (const k of STATE_KEYS) delete window.mudprompt[k];
 }
@@ -86,7 +104,7 @@ $(function () {
       let frac = p.hit / maxHit;
       if (frac < 0) frac = 0;
       else if (frac > 1) frac = 1;
-      body.style.setProperty('--beat', (0.55 + 0.6 * frac).toFixed(2) + 's');
+      setBeat((Math.round((0.55 + 0.6 * frac) * 20) / 20).toFixed(2) + 's');
       nearDeath = frac > 0 && frac <= 0.25;
     }
 
@@ -105,7 +123,6 @@ $(function () {
       p.fade ? 'fade' :
       p.hide ? 'hide' : '';
 
-    if (glow) body.dataset.glow = glow;
-    else delete body.dataset.glow;
+    setGlow(glow);
   });
 });

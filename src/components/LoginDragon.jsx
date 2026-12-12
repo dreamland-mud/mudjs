@@ -1,7 +1,8 @@
-import React, { useRef, useEffect, forwardRef, useImperativeHandle } from 'react';
+import React, { useRef, useEffect, useState, forwardRef, useImperativeHandle } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import '../login-dragon.css';
+import { motionReduced, onMotionChange } from '../motion.js';
 
 // The ghost-dragon that perches behind the login card: a rigged Meshy drake in obsidian
 // with glowing cyan eyes/cracks and a blue-cyan arcane orb whose core is a white->brand
@@ -51,10 +52,14 @@ const LoginDragon = forwardRef(function LoginDragon({ live = true }, ref) {
     shake: () => api.current.shake(),
     cover: on => api.current.cover(on),
   }), []);
+  // Reduce motion (system setting or the client switch) tears the scene down and
+  // leaves the poster; turning it off builds the scene again from scratch.
+  const [reduced, setReduced] = useState(motionReduced());
+  useEffect(() => onMotionChange(() => setReduced(motionReduced())), []);
 
   useEffect(() => {
     if (!live) return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; // poster stays, no WebGL
+    if (reduced) return; // poster stays, no WebGL
     const host = hostRef.current;
     if (!host) return;
     let raf = 0, renderer = null, disposed = false;
@@ -329,7 +334,7 @@ const LoginDragon = forwardRef(function LoginDragon({ live = true }, ref) {
           if (WINGS.indexOf(n) >= 0) flapBone(fb, wingAng * fb.side);
         }
         // orb glow pulses on the same 2.6s cadence as a focused login input
-        // (pc-focus-orbit), so the crest and the form breathe together
+        // (its FocusOrbit), so the crest and the form breathe together
         const orbPulse = 0.5 + 0.5 * Math.sin(t * (Math.PI * 2 / ORB_PULSE_S)); // 0..1
         const orbEmit = ORB_EMIT * (0.75 + 0.5 * orbPulse);                     // ~0.75..1.25 x
         const breathe = FEAT * (1 + Math.sin(t * 1.4) * 0.12);
@@ -396,7 +401,7 @@ const LoginDragon = forwardRef(function LoginDragon({ live = true }, ref) {
       if (renderer) { try { renderer.dispose(); } catch (_) { /* ignore */ } }
       return () => { disposed = true; if (raf) cancelAnimationFrame(raf); };
     }
-  }, [live]);
+  }, [live, reduced]);
 
   return (
     <div className="login-dragon" aria-hidden="true">

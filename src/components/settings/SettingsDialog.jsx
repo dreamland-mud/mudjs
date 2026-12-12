@@ -12,6 +12,7 @@ import AutobuffPage from './AutobuffPage.jsx';
 import TriggersPage from './TriggersPage.jsx';
 import SoundPage from './SoundPage.jsx';
 import AccessPage from './AccessPage.jsx';
+import MotionPage from './MotionPage.jsx';
 import SystemActionsPage from './SystemActionsPage.jsx';
 import ToolsPage from './ToolsPage.jsx';
 import AliasesPage from './AliasesPage.jsx';
@@ -36,6 +37,7 @@ import {
   TRIGGERS_PAGE,
   SOUND_PAGE,
   ACCESS_PAGE,
+  MOTION_PAGE,
   SYSACTIONS_PAGE,
   TOOLS_PAGE,
   ALIASES_PAGE,
@@ -431,6 +433,7 @@ export default function SettingsDialog() {
   const isTriggers = !!current && current.key === TRIGGERS_PAGE;
   const isSound = !!current && current.key === SOUND_PAGE;
   const isAccess = !!current && current.key === ACCESS_PAGE;
+  const isMotion = !!current && current.key === MOTION_PAGE;
   const isSysActions = !!current && current.key === SYSACTIONS_PAGE;
   const isTools = !!current && current.key === TOOLS_PAGE;
   const isAliases = !!current && current.key === ALIASES_PAGE;
@@ -594,7 +597,7 @@ export default function SettingsDialog() {
     <>
       {shown.length ? (
         <SettingsPage
-          page={isScript || isAccount || isAutobuff || isTriggers || isSound || isAccess || isSysActions || isTools || isAliases || isMacros ? null : current}
+          page={isScript || isAccount || isAutobuff || isTriggers || isSound || isAccess || isMotion || isSysActions || isTools || isAliases || isMacros ? null : current}
           values={values}
           lang={lang}
           query={needle}
@@ -661,6 +664,12 @@ export default function SettingsDialog() {
       {isAccess ? (
         <SettingsPage page={findPage(tree, ACCESS_PAGE)} values={values} lang={lang}>
           <AccessPage lang={lang} />
+        </SettingsPage>
+      ) : null}
+
+      {isMotion ? (
+        <SettingsPage page={findPage(tree, MOTION_PAGE)} values={values} lang={lang}>
+          <MotionPage lang={lang} />
         </SettingsPage>
       ) : null}
 

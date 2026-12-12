@@ -1,3 +1,4 @@
+import './motion.js'; // first: the reduce-motion class goes on before anything draws
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './app.jsx';
