@@ -342,15 +342,13 @@ body.cfg-resizing .cfg-grip::after {
   color: #fff;
 }
 
-/* search field -> the full DS input: solid obsidian well + the arcane focus orbit
-   (a step beyond the shared static-ring inputs in section 4). */
+/* search field -> the full DS input: solid obsidian well + the steady arcane
+   focus halo (a step beyond the shared static-ring inputs in section 4). */
 .cfg-search { background: #0b0a12; }
 .cfg-search:focus {
   border-color: var(--gold, #c6a24e);
-  box-shadow: inset 0 1px 5px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(198, 162, 78, 0.25);
-  animation: pc-focus-orbit 2.6s linear infinite;
+  box-shadow: inset 0 1px 5px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(198, 162, 78, 0.25), 0 0 12px rgba(187, 134, 252, 0.75);
 }
-@media (prefers-reduced-motion: reduce) { .cfg-search:focus { animation: none; } }
 
 /* --- 13. int slider -> the mana bar (dreamland.rocks/design vital bars) -------
    Track = the arcane glass tube from theme-parchment's .pbar; fill = the mana

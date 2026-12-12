@@ -7,8 +7,8 @@
  * table), .ds-menu (dsMenu.css). Client changes:
  * - every token carries a hex fallback, in case the skin :root drops one;
  * - the DS uses --body for UI type, the client calls it --ui;
- * - the select's focus orbit uses the client's pc-focus-orbit keyframes
- *   (theme-parchment.css), the same ones .form-control already runs;
+ * - the select's focus glow is a steady box-shadow halo, like .form-control's
+ *   (theme-parchment.css): the DS orbit animated a drop-shadow filter per frame;
  * - .ds-chips is the chip row (the DS page lays chips out inline);
  * - the pop (ds-pop) stops under reduced motion, as the DS page does for all
  *   motion.
@@ -44,18 +44,11 @@
 .ds-select:focus {
   outline: none;
   border-color: var(--gold, #c6a24e);
-  box-shadow: inset 0 1px 5px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(198, 162, 78, 0.25);
-  animation: pc-focus-orbit 2.6s linear infinite;
+  box-shadow: inset 0 1px 5px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(198, 162, 78, 0.25), 0 0 12px rgba(187, 134, 252, 0.75);
 }
 .ds-select option {
   background: var(--stone-950, #0d0b12);
   color: var(--text, #e3d8c0);
-}
-@media (prefers-reduced-motion: reduce) {
-  .ds-select:focus {
-    animation: none;
-    filter: drop-shadow(0 0 7px rgba(187, 134, 252, 0.6));
-  }
 }
 
 /* ---- pop: toggle-chips snap in on select ----------------- */

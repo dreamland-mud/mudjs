@@ -34,10 +34,6 @@ import { store } from './store.js';
 // stay: user scripts read them too.
 const STATE_KEYS = ['fight', 'rage', 'shape', 'blind', 'mind', 'faerie', 'poison', 'fade', 'hide'];
 
-// Out of the world (quit, disconnect) no prompt comes to switch the accent off, so a
-// red fight vignette or a combat input stroke would sit over the login and the
-// roster. Drop it, and drop the stale flags from window.mudprompt so the next
-// session's first (partial) prompt can't bring them back.
 // --beat lives on the glow layer, not on body: an inherited custom property on
 // body restyled the whole document, scrollback and all, on every combat prompt.
 // The HP fraction is rounded to 0.05 s steps and written only when it changes,
@@ -56,6 +52,10 @@ function setGlow(glow) {
   else delete body.dataset.glow;
 }
 
+// Out of the world (quit, disconnect) no prompt comes to switch the accent off, so a
+// red fight vignette or a combat input stroke would sit over the login and the
+// roster. Drop it, and drop the stale flags from window.mudprompt so the next
+// session's first (partial) prompt can't bring them back.
 function clearState() {
   const body = document.body;
   body.classList.remove('mud-fighting', 'mud-rage');

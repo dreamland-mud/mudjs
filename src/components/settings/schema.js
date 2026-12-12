@@ -61,7 +61,7 @@ function accessSection(lang) {
         key: MOTION_PAGE,
         kind: 'motion',
         label: t('cfg.page.motion', lang),
-        search: 'motion animation pulse glow lag slow effects анимация пульсация свечение лаги тормозит эффекты анімація пульсація світіння лагає гальмує ефекти',
+        search: 'motion reduce animation pulse glow lag slow effects движение меньше анимация пульсация свечение лаги тормозит эффекты рух менше анімація пульсація світіння лагає гальмує ефекти',
         options: [],
       },
       // The client's own windows and actions, once there are any.

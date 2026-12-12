@@ -514,6 +514,11 @@
   flex: none;
 }
 
+.cfg-switch[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .cfg-switch-on {
   background: var(--cfg-accent);
   justify-content: flex-end;

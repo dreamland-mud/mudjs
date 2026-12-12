@@ -2,7 +2,7 @@ import React, { useRef, useEffect, forwardRef, useImperativeHandle } from 'react
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import '../login-dragon.css';
-import { motionReduced } from '../motion.js';
+import { motionReduced, onMotionChange } from '../motion.js';
 
 // The ghost-dragon that perches behind the login card: a rigged Meshy drake in obsidian
 // with glowing cyan eyes/cracks and a blue-cyan arcane orb whose core is a white->brand
@@ -58,7 +58,7 @@ const LoginDragon = forwardRef(function LoginDragon({ live = true }, ref) {
     if (motionReduced()) return; // poster stays, no WebGL (system setting or the client switch)
     const host = hostRef.current;
     if (!host) return;
-    let raf = 0, renderer = null, disposed = false;
+    let raf = 0, renderer = null, disposed = false, dressed = false;
 
     try {
       let W = host.clientWidth, H = host.clientHeight;
@@ -220,7 +220,8 @@ const LoginDragon = forwardRef(function LoginDragon({ live = true }, ref) {
           setTex('normal.png', false, (m, tx) => { m.normalMap = tx; });
           setTex('mr.png', false, (m, tx) => { m.roughnessMap = tx; m.metalnessMap = tx; m.metalness = 1.0; m.roughness = 1.0; });
 
-          if (posterRef.current) posterRef.current.style.display = 'none';
+          dressed = true;
+          if (posterRef.current && !motionReduced()) posterRef.current.style.display = 'none';
         } catch (e) { /* leave the poster up if the model can't be dressed */ }
       }, undefined, () => { /* GLB failed to load: poster stays */ });
 
@@ -330,7 +331,7 @@ const LoginDragon = forwardRef(function LoginDragon({ live = true }, ref) {
           if (WINGS.indexOf(n) >= 0) flapBone(fb, wingAng * fb.side);
         }
         // orb glow pulses on the same 2.6s cadence as a focused login input
-        // (pc-focus-orbit), so the crest and the form breathe together
+        // (its FocusOrbit), so the crest and the form breathe together
         const orbPulse = 0.5 + 0.5 * Math.sin(t * (Math.PI * 2 / ORB_PULSE_S)); // 0..1
         const orbEmit = ORB_EMIT * (0.75 + 0.5 * orbPulse);                     // ~0.75..1.25 x
         const breathe = FEAT * (1 + Math.sin(t * 1.4) * 0.12);
@@ -354,6 +355,9 @@ const LoginDragon = forwardRef(function LoginDragon({ live = true }, ref) {
           Math.abs(coverOn - coverK) > 0.002;
       }
       function tick() {
+        // Reduce motion turned on while the scene runs: motion.css hides it, so
+        // stop drawing. onMotionChange below starts it again when it goes off.
+        if (motionReduced()) { raf = 0; return; }
         raf = requestAnimationFrame(tick);
         const t = clock.getElapsedTime();
         if (!busy(t) && t - lastDraw < 1 / IDLE_FPS - 0.004) return;
@@ -363,6 +367,14 @@ const LoginDragon = forwardRef(function LoginDragon({ live = true }, ref) {
       }
       tick();
 
+      // The poster stands in for the hidden scene while motion is reduced.
+      const offMotion = onMotionChange(() => {
+        if (disposed) return;
+        const reduced = motionReduced();
+        if (posterRef.current && dressed) posterRef.current.style.display = reduced ? '' : 'none';
+        if (!reduced && !raf) tick();
+      });
+
       const onResize = () => {
         W = host.clientWidth; H = host.clientHeight; renderer.setSize(W, H); fitView();
         activeAt = clock.getElapsedTime();
@@ -371,6 +383,7 @@ const LoginDragon = forwardRef(function LoginDragon({ live = true }, ref) {
 
       return () => {
         disposed = true;
+        offMotion();
         cancelAnimationFrame(raf);
         removeEventListener('pointermove', onMove);
         removeEventListener('resize', onResize);
