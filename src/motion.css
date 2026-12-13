@@ -15,16 +15,17 @@ html.reduce-motion *::after {
   transition: none !important;
 }
 
-/* state glow: both layers held half-way (mid-strength glow of each state) */
-html.reduce-motion body[data-glow] .terminal-glow::after { opacity: .5; will-change: auto; }
-html.reduce-motion body[data-glow^="shape-"] .terminal-glow::before { opacity: .5; }
+/* state glow: no vignette (its huge blur repaints behind scrolling text), a thin
+   rim in the state colour (--glow-rim, theme-parchment.css) */
+html.reduce-motion body[data-glow] .terminal-glow::before { opacity: 1; box-shadow: var(--glow-rim, none); }
+html.reduce-motion body[data-glow] .terminal-glow::after { opacity: 0; box-shadow: none; will-change: auto; }
 
-/* boss phase flash: a steady tint for the same 1.5 s instead of the burst */
-html.reduce-motion body[data-flash] .terminal-flash { opacity: calc(var(--flash-peak) * .5); }
+/* boss phase flash: a thin rim for the same 1.5 s instead of the burst */
+html.reduce-motion body[data-flash] .terminal-flash { box-shadow: var(--flash-rim, none); opacity: var(--flash-peak); }
 
-/* bar gems: no halo, a slightly wider steady glow */
+/* bar gems: no halo, no filter */
 html.reduce-motion .pbar-gem::before { opacity: 0; will-change: auto; }
-html.reduce-motion .pbar-gem svg { filter: drop-shadow(0 0 3px var(--gem)) drop-shadow(2px 0 3px rgba(0, 0, 0, .35)); }
+html.reduce-motion .pbar-gem svg { filter: none; }
 
 /* focus orbit (command line, login inputs): one steady even glow */
 html.reduce-motion .focus-orbit__a,

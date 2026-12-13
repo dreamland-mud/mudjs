@@ -937,13 +937,25 @@ body[data-glow="hide"] .terminal-glow{
   --glow-base:inset 0 0 110px 0 rgba(150,155,165,.10),inset 0 0 220px 0 rgba(150,155,165,.05);
 }
 
-/* Reduced motion: no pulse, both layers held half-way, which lands on the
-   mid-strength glow of each state. */
+/* Reduced motion: no vignette at all, a thin blur-free rim in the state colour
+   instead. A steady 1000px blur behind scrolling text still repaints on every
+   scroll and lags weak machines. --glow-rim is a whole box-shadow so the urgent
+   states can draw it wider. motion.css repeats this for html.reduce-motion. */
+body[data-glow="fight"] .terminal-glow,
+body[data-glow="shape-fight"] .terminal-glow{--glow-rim:inset 0 0 0 2px rgba(204,0,0,.65)}
+body[data-glow="rage"] .terminal-glow,
+body[data-glow="shape-rage"] .terminal-glow{--glow-rim:inset 0 0 0 4px rgba(204,0,0,.85)}
+body[data-glow="neardeath"] .terminal-glow{--glow-rim:inset 0 0 0 4px rgba(160,0,20,1)}
+body[data-glow="shape"] .terminal-glow{--glow-rim:inset 0 0 0 3px rgba(40,170,60,.7)}
+body[data-glow="blind"] .terminal-glow{--glow-rim:inset 0 0 0 3px rgba(255,255,255,.6)}
+body[data-glow="mind"] .terminal-glow{--glow-rim:inset 0 0 0 2px rgba(150,70,205,.7)}
+body[data-glow="poison"] .terminal-glow{--glow-rim:inset 0 0 0 2px rgba(70,190,80,.6)}
+body[data-glow="faerie"] .terminal-glow{--glow-rim:inset 0 0 0 2px rgba(235,110,185,.65)}
+body[data-glow="fade"] .terminal-glow{--glow-rim:inset 0 0 0 2px rgba(150,155,165,.45)}
+body[data-glow="hide"] .terminal-glow{--glow-rim:inset 0 0 0 2px rgba(150,155,165,.25)}
 @media (prefers-reduced-motion: reduce){
-  body[data-glow] .terminal-glow::before,
-  body[data-glow] .terminal-glow::after{animation:none}
-  body[data-glow] .terminal-glow::after{opacity:.5;will-change:auto}
-  body[data-glow^="shape-"] .terminal-glow::before{opacity:.5}
+  body[data-glow] .terminal-glow::before{animation:none;opacity:1;box-shadow:var(--glow-rim,none)}
+  body[data-glow] .terminal-glow::after{animation:none;opacity:0;box-shadow:none;will-change:auto}
 }
 
 /* --- Boss phase flash (src/bossflash.js) ------------------------------------
@@ -969,9 +981,11 @@ body[data-flash-tier="legend"] .terminal-flash{--flash-peak:1}
   10%{opacity:var(--flash-peak);animation-timing-function:ease-out}
   100%{opacity:0}
 }
-/* Reduced motion: no burst, a steady tint for the same 1.5 s. */
+/* Reduced motion: no burst and no blur, a thin rim for the same 1.5 s. */
+body[data-flash="control"] .terminal-flash{--flash-rim:inset 0 0 0 3px rgba(125,85,255,1)}
+body[data-flash="panic"] .terminal-flash{--flash-rim:inset 0 0 0 3px rgba(200,0,25,1)}
 @media (prefers-reduced-motion: reduce){
-  body[data-flash] .terminal-flash{animation:none;opacity:calc(var(--flash-peak) * .5)}
+  body[data-flash] .terminal-flash{animation:none;box-shadow:var(--flash-rim,none);opacity:var(--flash-peak)}
 }
 body.mud-fighting form#input {
   border-color: #cc0000;
@@ -1065,7 +1079,7 @@ body.mud-fighting form#input {
 @keyframes pbar-gem-pulse{0%,100%{opacity:0}50%{opacity:.4}}
 @media (prefers-reduced-motion:reduce){
   .pbar-gem::before{animation:none;opacity:0;will-change:auto}
-  .pbar-gem svg{filter:drop-shadow(0 0 3px var(--gem)) drop-shadow(2px 0 3px rgba(0,0,0,.35))}
+  .pbar-gem svg{filter:none}
 }
 @media (max-width:599px){
   .pbar{height:11px}
