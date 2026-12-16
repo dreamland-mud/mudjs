@@ -379,6 +379,20 @@
    "license": "CC0 1.0"
   },
   {
+   "name": "ambient/mausoleum",
+   "type": "ambient",
+   "file": "ambient/mausoleum.mp3",
+   "label": {
+    "en": "Mausoleum",
+    "ru": "Мавзолей",
+    "ua": "Мавзолей"
+   },
+   "title": "ShadowMaker - Crypt",
+   "author": "TheMovieMacher",
+   "source": "https://freesound.org/people/TheMovieMacher/sounds/468235/",
+   "license": "CC0 1.0"
+  },
+  {
    "name": "ambient/rain",
    "type": "ambient",
    "file": "ambient/rain.mp3",
