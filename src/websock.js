@@ -2,6 +2,7 @@ import { store, onConnected, onDisconnected, onResumeDone, RESUME_KEY } from './
 import $ from 'jquery';
 import Telnet from './telnet';
 import { readDeepLink, takeDeepLinkCommand } from './deeplink.js';
+import { pingSent, pongCame, pingsDropped, pingStats } from './ping.js';
 
 const PROTO_VERSION = 'DreamLand Web Client/2.1';
 
@@ -42,6 +43,27 @@ function rpccmd(cmd, ...args) {
   );
 
   return true;
+}
+
+/** Ask the server for a pong and time it (ping.js). False when the socket
+ *  cannot take it. */
+function sendPing() {
+  if (!rpccmd('ping')) return false;
+  pingSent(performance.now());
+  return true;
+}
+
+/* 'config' in the game prints the same summary the Connection page shows, so
+ * the server is told now and then: average and slowest answer, in ms. */
+const LATENCY_EVERY = 20000;
+let latencyTold = 0;
+
+function tellLatency() {
+  const now = Date.now();
+  const s = pingStats();
+  if (!inWorld || !s || now - latencyTold < LATENCY_EVERY) return;
+  latencyTold = now;
+  rpccmd('latency', s.average, s.worst);
 }
 
 function send(text) {
@@ -252,7 +274,7 @@ function keepalive() {
   if (!ws || ws.readyState !== WebSocket.OPEN) return;
 
   const pinged = ws;
-  if (!rpccmd('ping')) return;
+  if (!sendPing()) return;
 
   keepaliveTimer = setTimeout(function () {
     keepaliveTimer = null;
@@ -296,7 +318,7 @@ function probeSocket(wait) {
   const probed = ws;
 
   try {
-    rpccmd('ping');
+    sendPing();
   } catch (e) {
     // It died between the check and the send. That is an answer too.
     ws.close();
@@ -536,6 +558,7 @@ function connect() {
   }
 
   const sock = new WebSocket(wsUrl, ['binary']);
+  pingsDropped();
   ws = sock;
 
   ws.binaryType = 'arraybuffer';
@@ -633,6 +656,9 @@ function connect() {
 
 $(document).ready(function () {
   $('#rpc-events')
+    .on('rpc-pong', function () {
+      if (pongCame(performance.now()) !== null) tellLatency();
+    })
     .on('rpc-prompt', function (e, b) {
       inWorld = true;
       store.dispatch(onResumeDone());
@@ -717,6 +743,7 @@ $(document).ready(function () {
 export {
   send,
   rpccmd,
+  sendPing,
   connect,
   reconnect,
   ensureOpen,
