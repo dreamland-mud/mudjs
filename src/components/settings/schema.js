@@ -16,6 +16,7 @@ export const TRIGGERS_PAGE = 'triggers';
 export const SOUND_PAGE = 'sound';
 export const ACCESS_PAGE = 'access';
 export const MOTION_PAGE = 'motion';
+export const CONNECTION_PAGE = 'connection';
 export const SYSACTIONS_PAGE = 'sysactions';
 export const TOOLS_PAGE = 'tools';
 export const ALIASES_PAGE = 'aliases';
@@ -62,6 +63,13 @@ function accessSection(lang) {
         kind: 'motion',
         label: t('cfg.page.motion', lang),
         search: 'reduce motion reduced motion animation pulse glow lag slow effects меньше движения уменьшить движение анимация пульсация свечение лаги тормозит эффекты менше руху зменшити рух анімація пульсація світіння лагає гальмує ефекти',
+        options: [],
+      },
+      {
+        key: CONNECTION_PAGE,
+        kind: 'connection',
+        label: t('cfg.page.connection', lang),
+        search: 'connection ping latency lag slow delay связь пинг задержка лаг лаги тормозит звʼязок пінг затримка лагає гальмує',
         options: [],
       },
       // The client's own windows and actions, once there are any.
