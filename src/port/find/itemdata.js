@@ -1,4 +1,4 @@
-import { t } from '../../i18n';
+import { t, tf } from '../../i18n';
 /* The website's item database (db_weapon, db_armor, db_magic, db_pets) as
  * plain functions. Ported from the desktop client's sitedata.py. */
 
@@ -98,6 +98,26 @@ export function magicSpells(it, lang) {
     if (s !== '-') out.push(s);
     return m;
   });
+  return out;
+}
+
+/* What a weapon is and strikes with, as sentences: "Type: halberd.", "Strikes
+ * with: slash, pierce at 90% skill." The hits come in the order weapon skill
+ * opens them, `at` is that percent, 0 for the weapon's own hit. The same words
+ * as dreamland_web itemsearch.js hitsText. Nothing for a weapon that cannot be
+ * identified ("-") and for an older dump without the fields. */
+export function weaponLines(it, lang) {
+  const out = [];
+  const type = String(localField(it, 'wtype', lang)).trim();
+  if (type && type !== '-') out.push(tf('items.wtype', type));
+  if (Array.isArray(it.hits) && it.hits.length) {
+    const hits = it.hits.map(h => {
+      const word = localField(h, 'name', lang) || h.dam;
+      const at = num(h.at);
+      return at ? word + ' ' + tf('items.hitat', at) : word;
+    });
+    out.push(tf('items.hits', hits.join(', ')));
+  }
   return out;
 }
 

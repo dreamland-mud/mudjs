@@ -27,6 +27,7 @@ import {
   limited,
   localField,
   magicSpells,
+  weaponLines,
   allItems,
   statText,
 } from './itemdata';
@@ -67,6 +68,7 @@ function itemDetail(kind, it, L, zone, label) {
     const d1 = num(it.d1);
     const d2 = num(it.d2);
     if (d1 && d2) lines.push(tr('items.dice', d1, d2));
+    lines.push(...weaponLines(it, L));
     const special = String(localField(it, 'special', L)).trim();
     if (special && special !== '-') lines.push(tr('items.special', special));
   }
