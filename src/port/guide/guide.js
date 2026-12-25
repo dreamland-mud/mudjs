@@ -4,7 +4,7 @@
  * check them without a page. */
 import { ALIGNS, num, usableBy, alignOk, parseStats, STAT_STEMS } from './site.js';
 import { word } from '../find/common';
-import { statText } from '../find/itemdata';
+import { statText, weaponLines } from '../find/itemdata';
 
 export function levelsText(tr, low, high) {
   if (low && high) return tr('guide.levels', low, high);
@@ -90,6 +90,7 @@ export function itemDetail(tr, site, it, kind) {
   const d1 = num(it.d1);
   const d2 = num(it.d2);
   if (kind === 'weapon' && d1 && d2) out.push(tr('guide.dice', d1, d2));
+  if (kind === 'weapon') out.push(...weaponLines(it, site.lang));
   if (kind !== 'weapon') {
     const ac = ['pierce', 'bash', 'slash', 'exotic'].map(k => [k, num(it['ac_' + k])]).filter(([, v]) => v);
     if (ac.length) out.push(tr('guide.ac', ac.map(([k, v]) => tr('guide.ac.' + k) + ' ' + v).join(', ')));
