@@ -26,7 +26,10 @@ export function FolderList({ id, items, folderOf, label, lang, renderItem, isOn,
   const flip = key => {
     const next = closed.includes(key) ? closed.filter(x => x !== key) : closed.concat([key]);
     try {
-      localStorage.setItem(STORE, JSON.stringify(next));
+      // The page's other list keeps its own marks in the same store.
+      const others = readClosed().filter(x => !x.startsWith(id + '/'));
+      const mine = next.filter(x => x.startsWith(id + '/'));
+      localStorage.setItem(STORE, JSON.stringify(others.concat(mine)));
     } catch (e) {
       /* private mode: it still opens and closes until the page reloads */
     }
