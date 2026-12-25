@@ -8,7 +8,7 @@ export const deleteHelp = {
     get description() { return st('sys.del.desc', clickableLink('#delete')) },
 };
 
-const restrictedStorages = ['history', 'defaultsHash']
+const restrictedStorages = ['history', 'defaultsHash', 'settingsFoldersClosed']
 const escapeHtml = str => String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const deleteClickableLink = (storage, item) => {
     const cmd = escapeHtml(`#delete ${storage} ${item}`)

@@ -74,6 +74,8 @@ const slow = new Set(); // ids switched off this session for being too slow
 let asked = false;
 let answerTimer = null;
 let compiled = [];
+let charAliases = null; // names in the game's own alias list, once it has arrived
+let seenAliases = null; // the same, as of the last prune
 
 function notify() {
   compiled = compileAll();
@@ -121,6 +123,7 @@ export function setTriggerList(scope, list) {
 /** Switch a whole folder on or off. */
 export function setFolderOn(scope, folder, on) {
   if (!SCOPES.includes(scope) || !state.known) return;
+  if (scope === 'acct' && !state.account) return;
   const rest = state.off[scope].filter(x => x !== folder);
   state.off[scope] = on ? rest : rest.concat([folder]);
   changed(scope);
@@ -139,6 +142,28 @@ export function setAliasFolder(name, folder, oldName) {
   if (JSON.stringify(next) === JSON.stringify(state.aliasFolders)) return;
   state.aliasFolders = next;
   changed('char');
+}
+
+/** Folders of aliases the game no longer has: deleted or renamed by a typed
+ *  command. The first list of a session settles what happened elsewhere. After
+ *  that only a name that was there and is gone counts: the folder of an alias
+ *  being saved is set before the game confirms the alias. */
+function pruneAliasFolders() {
+  if (!state.known || !charAliases) return;
+  const gone = Object.keys(state.aliasFolders).filter(
+    x => !charAliases.includes(x) && (!seenAliases || seenAliases.includes(x))
+  );
+  seenAliases = charAliases;
+  if (!gone.length) return;
+  const next = { ...state.aliasFolders };
+  gone.forEach(x => delete next[x]);
+  state.aliasFolders = next;
+  changed('char');
+}
+
+/** Whether a trigger can fire: its own switch and its folder's. */
+export function triggerOn(trig, scope) {
+  return trig.on !== false && !(trig.folder && state.off[scope].includes(trig.folder));
 }
 
 /** Save one list to the server shortly after an edit. */
@@ -180,8 +205,10 @@ function decode(b64) {
     if (Array.isArray(data.list))
       out.list = data.list
         .filter(x => x && typeof x.pattern === 'string')
-        .map(x => (x.id ? x : { ...x, id: newTriggerId() }));
-    if (Array.isArray(data.off)) out.off = data.off.filter(x => typeof x === 'string');
+        .map(x => (x.id ? x : { ...x, id: newTriggerId() }))
+        .map(x => (x.folder === undefined || (typeof x.folder === 'string' && x.folder) ? x : { ...x, folder: undefined }));
+    const names = folderNames(out.list, x => x.folder);
+    if (Array.isArray(data.off)) out.off = data.off.filter(x => names.includes(x));
     if (data.aliasFolders && typeof data.aliasFolders === 'object')
       Object.entries(data.aliasFolders).forEach(([k, v]) => {
         if (typeof v === 'string' && v) out.aliasFolders[k] = v;
@@ -209,6 +236,8 @@ function disarm() {
     state.status[scope] = 'idle';
   });
   state.aliasFolders = {};
+  charAliases = null;
+  seenAliases = null;
   notify();
 }
 
@@ -350,8 +379,7 @@ function compileAll() {
   const out = [];
   for (const scope of SCOPES)
     for (const trig of state.lists[scope]) {
-      if (!trig || trig.on === false || slow.has(trig.id)) continue;
-      if (trig.folder && state.off[scope].includes(trig.folder)) continue;
+      if (!trig || !triggerOn(trig, scope) || slow.has(trig.id)) continue;
       const re = compileTrigger(trig);
       if (re instanceof Error) continue;
       // Saved through #action or another device, so the editor never vetted it.
@@ -521,7 +549,13 @@ $(document).ready(function () {
         if (scope === 'char') state.aliasFolders = got.aliasFolders;
       });
       notify();
+      pruneAliasFolders();
       importLegacy();
+    })
+    .on('rpc-aliases_char', function (e, data) {
+      if (!data || !Array.isArray(data.aliases)) return;
+      charAliases = data.aliases.filter(p => Array.isArray(p)).map(p => p[0]);
+      pruneAliasFolders();
     })
     .on('rpc-triggers_saved', function (e, data) {
       if (!data || !SCOPES.includes(data.scope) || !state.known) return;

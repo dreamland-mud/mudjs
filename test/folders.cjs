@@ -129,7 +129,39 @@ const unb64 = s => JSON.parse(Buffer.from(s, 'base64').toString('utf8'));
   check('the heading closes the folder', head().getAttribute('aria-expanded') === 'false' && app.querySelectorAll('.fold .ab-item').length === 0);
   await act(async () => root.render(React.createElement(AliasesPage, { lang: 'en' })));
   check('aliases page: kk in its folder, a name like constructor is loose', app.querySelectorAll('.fold .ab-item').length === 1 && /constructor/.test(app.querySelector('.ab-list').textContent));
+  const flips = () => app.querySelector('.fold-name').getAttribute('aria-expanded');
+  const press = () => act(async () => app.querySelector('.fold-name').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
+  const setItem = dom.window.Storage.prototype.setItem;
+  dom.window.Storage.prototype.setItem = () => {
+    throw new Error('blocked');
+  };
+  await press();
+  const shut = flips();
+  await press();
+  dom.window.Storage.prototype.setItem = setItem;
+  check('a folder reopens when the browser refuses storage', shut === 'false' && flips() === 'true');
+  check('the heading names what it counts', /, entries: 1$/.test(app.querySelector('.fold-name').getAttribute('aria-label')));
+  await act(async () => $('#rpc-events').trigger('rpc-triggers_saved', [{ scope: 'char', ok: false, reason: 'too_big' }]));
+  check('a failed folder save shows on the aliases page', /Folder: Could not save/.test(app.textContent));
   await act(async () => root.unmount());
+
+  // Folders follow aliases changed by typed commands.
+  const aliases = names => $('#rpc-events').trigger('rpc-aliases_char', [{ max: 10, aliases: names.map(n => [n, 'x']) }]);
+  const kept = () => Object.keys(T.getTriggers().aliasFolders).sort().join();
+  $('#rpc-events').trigger('rpc-version');
+  aliases(['a', 'b']);
+  load({ v: 1, list: [], aliasFolders: { a: 'F', b: 'F', old: 'F' } });
+  check('first list drops folders of aliases deleted elsewhere', kept() === 'a,b');
+  T.setAliasFolder('c', 'F', 'b');
+  aliases(['a']);
+  check('a rename in progress keeps its new folder', kept() === 'a,c');
+  aliases(['a', 'c']);
+  aliases(['c']);
+  check('unalias in the game drops the folder', kept() === 'c');
+  load({ v: 1, list: [{ id: 'q', pattern: 'p', on: true, cmd: 'x', folder: 7 }], off: ['ghost'] });
+  check('damaged folder data is dropped', !T.getTriggers().char[0].folder && T.getTriggers().off.char.length === 0);
+  load({ v: 1, list, off: ['Лечение'] });
+  check('#action sees a folder that is off', !T.triggerOn(list[1], 'char') && T.triggerOn(list[0], 'char'));
 
   console.log(failed ? failed + ' failed' : 'all passed');
   process.exit(failed ? 1 : 0);

@@ -24,8 +24,7 @@ export function FolderList({ id, items, folderOf, label, lang, renderItem, isOn,
   const [closed, setClosed] = useState(readClosed);
 
   const flip = key => {
-    const now = readClosed();
-    const next = now.includes(key) ? now.filter(x => x !== key) : now.concat([key]);
+    const next = closed.includes(key) ? closed.filter(x => x !== key) : closed.concat([key]);
     try {
       localStorage.setItem(STORE, JSON.stringify(next));
     } catch (e) {
@@ -46,6 +45,8 @@ export function FolderList({ id, items, folderOf, label, lang, renderItem, isOn,
     const open = !closed.includes(key);
     const listId = 'folder-' + id + '-' + i;
     const on = !isOn || isOn(name);
+    const count = t('fd.count', lang) + ': ' + inside.length;
+    const offNote = on ? '' : ', ' + t('fd.off', lang);
     return (
       <div key={name} className={on ? 'fold' : 'fold fold-off'}>
         <div className="fold-head">
@@ -54,6 +55,7 @@ export function FolderList({ id, items, folderOf, label, lang, renderItem, isOn,
             className="fold-name"
             aria-expanded={open}
             aria-controls={open ? listId : undefined}
+            aria-label={name + ', ' + count + offNote}
             onClick={() => flip(key)}
           >
             <span className="fold-mark" aria-hidden="true">
@@ -62,7 +64,7 @@ export function FolderList({ id, items, folderOf, label, lang, renderItem, isOn,
             <span className="fold-title">{name}</span>
             <span className="cfg-note">
               {inside.length}
-              {on ? '' : ', ' + t('fd.off', lang)}
+              {offNote}
             </span>
           </button>
           {onToggle ? (
@@ -70,7 +72,7 @@ export function FolderList({ id, items, folderOf, label, lang, renderItem, isOn,
           ) : null}
         </div>
         {open ? (
-          <ol id={listId} className="ab-list" role="list" aria-label={label + ', ' + name}>
+          <ol id={listId} className="ab-list" role="list" aria-label={label + ', ' + name + offNote}>
             {inside.map(renderItem)}
           </ol>
         ) : null}

@@ -72,7 +72,7 @@ export default function AliasesPage({ lang }) {
   const bad = form ? problem(form) : '';
   const canSave = form && form.name.trim() && form.body.trim() && !bad;
 
-  const charFolder = name => (Object.hasOwn(trig.aliasFolders, name) ? trig.aliasFolders[name] : '');
+  const charFolder = name => (Object.prototype.hasOwnProperty.call(trig.aliasFolders, name) ? trig.aliasFolders[name] : '');
   const folderOf = scope => one => (scope === 'char' ? charFolder(one.name) : one.folder) || '';
   const foldersOf = scope => folderNames(data[scope], folderOf(scope));
   const canFolder = scope => scope === 'acct' || trig.known;
@@ -116,8 +116,10 @@ export default function AliasesPage({ lang }) {
     setToMacro({ start: { key: '', cmd: form.body.trim(), scope, origScope: null, origKey: null }, from: form });
   };
 
-  const statusText = () => {
-    const st = data.status;
+  // A character alias's folder is saved with the character's triggers, so that
+  // list only has something to say here when the save went wrong.
+  const statusText = scope => {
+    const st = scope === 'acct' ? data.status : trig.status.char.replace('saving', '');
     if (st === 'saving') return t('tr.saving', lang);
     if (st && st.startsWith('error:')) {
       const why = st.slice(6);
@@ -173,9 +175,9 @@ export default function AliasesPage({ lang }) {
         ) : (
           <div className="cfg-note">{t('al.empty', lang)}</div>
         )}
-        {scope === 'acct' && statusText() ? (
+        {statusText(scope) ? (
           <div className="cfg-note" role="status">
-            {statusText()}
+            {(scope === 'char' ? t('fd.field', lang) + ': ' : '') + statusText(scope)}
           </div>
         ) : null}
       </>
