@@ -4,12 +4,15 @@ import {
   getTriggers,
   watchTriggers,
   setTriggerList,
+  setFolderOn,
   compileTrigger,
   regexTooSlow,
   newTriggerId,
   MAX_PER_LIST,
 } from '../../triggers.js';
 import { loadLibrary, playSound, stopSound } from '../../sound.js';
+import { cleanFolder, folderNames } from '../../folders.js';
+import { FolderField, FolderList } from './Folders.jsx';
 import SwitchButton from './SwitchButton.jsx';
 
 // The triggers tab: the character's list and the account's, each trigger a
@@ -45,6 +48,7 @@ const blank = scope => ({
   sound: '',
   V: 100,
   cmd: '',
+  folder: '',
 });
 
 function toForm(trig, scope) {
@@ -60,10 +64,12 @@ function toForm(trig, scope) {
     V: trig.sound && trig.sound.V !== undefined ? trig.sound.V : 100,
     cmd: trig.cmd || '',
     act: trig.act,
+    folder: trig.folder || '',
   };
 }
 
-function fromForm(f) {
+function fromForm(f, folders) {
+  const folder = cleanFolder(f.folder, folders);
   return {
     id: f.id || newTriggerId(),
     pattern: f.pattern,
@@ -74,6 +80,7 @@ function fromForm(f) {
     cmd: f.cmd.trim(),
     // Kept as typed in #action, for that command's own listing.
     ...(f.act ? { act: f.act } : {}),
+    ...(folder ? { folder } : {}),
   };
 }
 
@@ -153,6 +160,8 @@ export default function TriggersPage({ lang }) {
   const test = useMemo(() => (form ? testResult(form, testLine, lang) : null), [form, testLine, lang]);
   const bad = form && form.pattern && compileTrigger(form) instanceof Error;
 
+  const foldersOf = scope => folderNames(data[scope], x => x.folder);
+
   const save = e => {
     e.preventDefault();
     if (!form.pattern.trim() || bad) return;
@@ -160,7 +169,7 @@ export default function TriggersPage({ lang }) {
       setSlowRe(true);
       return;
     }
-    const trig = fromForm(form);
+    const trig = fromForm(form, foldersOf(form.scope));
     // Moving between lists: out of the old one, onto the end of the new one.
     for (const scope of ['char', 'acct']) {
       const list = data[scope];
@@ -212,8 +221,15 @@ export default function TriggersPage({ lang }) {
         {scope === 'acct' && !data.account ? (
           <div className="cfg-row-desc">{t('tr.noaccount', lang)}</div>
         ) : items.length ? (
-          <ol className="ab-list" role="list" aria-label={t(scope === 'char' ? 'tr.char' : 'tr.acct', lang)}>
-            {items.map(one => (
+          <FolderList
+            id={'tr-' + scope}
+            items={items}
+            folderOf={one => one.folder}
+            label={t(scope === 'char' ? 'tr.char' : 'tr.acct', lang)}
+            lang={lang}
+            isOn={name => !data.off[scope].includes(name)}
+            onToggle={(name, on) => setFolderOn(scope, name, on)}
+            renderItem={one => (
               <li key={one.id} className={one.on === false ? 'ab-item ab-item-off' : 'ab-item'}>
                 <span className="ab-name">
                   <span className="trig-pattern">{one.pattern}</span>
@@ -229,8 +245,8 @@ export default function TriggersPage({ lang }) {
                 </button>
                 <SwitchButton on={one.on !== false} label={one.pattern} onToggle={() => toggle(scope, one.id)} />
               </li>
-            ))}
-          </ol>
+            )}
+          />
         ) : (
           <div className="cfg-note">{t('tr.empty', lang)}</div>
         )}
@@ -321,6 +337,14 @@ export default function TriggersPage({ lang }) {
               </option>
             </select>
           </label>
+
+          <FolderField
+            id="trig-folder"
+            value={form.folder}
+            names={foldersOf(form.scope)}
+            lang={lang}
+            onChange={folder => set({ folder })}
+          />
 
           <fieldset className="trig-group">
             <legend className="cfg-note">{t('tr.hl', lang)}</legend>

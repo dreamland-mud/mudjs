@@ -1,6 +1,6 @@
 import { parseStringCmd, echoHtml, clickableLink } from '../SysCommands'
 import { send } from '../../websock';
-import { getTriggers, setTriggerList, fromAction, legacyActionMap, setLegacyActionMap } from '../../triggers';
+import { getTriggers, triggerOn, setTriggerList, fromAction, legacyActionMap, setLegacyActionMap } from '../../triggers';
 import { st } from './strings';
 import { DELETE_WORDS } from '../sysCommandUtils';
 
@@ -20,7 +20,8 @@ export const actionHelp = {
 
 export const onServer = () => getTriggers().known
 export const shown = trig => trig.act || trig.pattern
-const showOne = trig => '    {' + shown(trig) + '} : {' + trig.cmd + '}' + (trig.on === false ? ` (${st('sys.act.off')})` : '') + '\n'
+const isOn = trig => !onServer() || triggerOn(trig, getTriggers().char.includes(trig) ? 'char' : 'acct')
+const showOne = trig => '    {' + shown(trig) + '} : {' + trig.cmd + '}' + (!isOn(trig) ? ` (${st('sys.act.off')})` : '') + '\n'
 export const sameTrigger = (trig, typed) => trig.act === typed || trig.pattern === typed || trig.pattern === fromAction(typed, '').pattern
 
 const actionAdd = actionArr => {

@@ -39,7 +39,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node test/placeholder-injection.cjs && node test/group-menu.cjs && node test/deeplink.cjs && node test/ping.mjs"
+    "test": "node test/placeholder-injection.cjs && node test/group-menu.cjs && node test/deeplink.cjs && node test/ping.mjs && node test/folders.cjs"
   },
   "browserslist": {
     "production": [
