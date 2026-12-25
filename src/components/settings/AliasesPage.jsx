@@ -11,6 +11,9 @@ import {
   MAX_ACCT,
   MAX_LINE,
 } from '../../aliases.js';
+import { getTriggers, watchTriggers, setAliasFolder } from '../../triggers.js';
+import { cleanFolder, folderNames } from '../../folders.js';
+import { FolderField, FolderList } from './Folders.jsx';
 import { getMacros, watchMacros } from '../../macros.js';
 import { MacroDialog, noKeyboard } from './MacrosPage.jsx';
 
@@ -20,8 +23,12 @@ import { MacroDialog, noKeyboard } from './MacrosPage.jsx';
 // One editor form adds and changes both. Saving a character alias sends the
 // same `alias` / `unalias` a player would type, so its answer shows in the
 // game text and the list here follows what the game then reports.
+//
+// Folders: an account alias carries its own, a character alias has it in the
+// character's trigger blob (triggers.js, aliasFolders), because the game keeps
+// no such thing. Without that blob the character list has no folders.
 
-const blank = scope => ({ scope, name: '', body: '', origScope: null, origName: null });
+const blank = scope => ({ scope, name: '', body: '', folder: '', origScope: null, origName: null });
 
 export default function AliasesPage({ lang }) {
   const [data, setData] = useState(getAliases);
@@ -29,6 +36,7 @@ export default function AliasesPage({ lang }) {
   const [formKey, setFormKey] = useState(0);
   const [said, setSaid] = useState('');
   const [macros, setMacros] = useState(getMacros);
+  const [trig, setTrig] = useState(getTriggers);
   // Alias -> macro: the dialog of the Macros page, with this alias's commands.
   const [toMacro, setToMacro] = useState(null);
   const nameInput = useRef(null);
@@ -40,6 +48,7 @@ export default function AliasesPage({ lang }) {
 
   useEffect(() => watchAliases(setData), []);
   useEffect(() => watchMacros(setMacros), []);
+  useEffect(() => watchTriggers(setTrig), []);
   useEffect(() => {
     if (formKey && nameInput.current) nameInput.current.focus();
   }, [formKey]);
@@ -63,28 +72,40 @@ export default function AliasesPage({ lang }) {
   const bad = form ? problem(form) : '';
   const canSave = form && form.name.trim() && form.body.trim() && !bad;
 
+  const charFolder = name => (Object.hasOwn(trig.aliasFolders, name) ? trig.aliasFolders[name] : '');
+  const folderOf = scope => one => (scope === 'char' ? charFolder(one.name) : one.folder) || '';
+  const foldersOf = scope => folderNames(data[scope], folderOf(scope));
+  const canFolder = scope => scope === 'acct' || trig.known;
+
   const save = e => {
     e.preventDefault();
     if (!canSave) return;
     const name = form.name.trim();
     const body = form.body.trim();
     const { scope, origScope, origName } = form;
+    const folder = cleanFolder(form.folder, foldersOf(scope));
 
     if (scope === 'char') {
       setCharAlias(origScope === 'char' ? origName : null, name, body);
+      setAliasFolder(name, folder, origScope === 'char' ? origName : null);
       if (origScope === 'acct') setAcctAliases(data.acct.filter(x => x.name !== origName));
     } else {
-      const one = { name, body };
+      const one = folder ? { name, body, folder } : { name, body };
       const at = origScope === 'acct' ? data.acct.findIndex(x => x.name === origName) : -1;
       setAcctAliases(at >= 0 ? data.acct.map((x, i) => (i === at ? one : x)) : data.acct.concat([one]));
-      if (origScope === 'char') removeCharAlias(origName);
+      if (origScope === 'char') dropCharAlias(origName);
     }
     setSaid(t(scope === 'char' ? 'al.sent' : 'al.saved', lang));
     open(null);
   };
 
+  const dropCharAlias = name => {
+    removeCharAlias(name);
+    setAliasFolder('', '', name);
+  };
+
   const remove = () => {
-    if (form.origScope === 'char') removeCharAlias(form.origName);
+    if (form.origScope === 'char') dropCharAlias(form.origName);
     else setAcctAliases(data.acct.filter(x => x.name !== form.origName));
     setSaid(t('al.removed', lang));
     open(null);
@@ -117,8 +138,13 @@ export default function AliasesPage({ lang }) {
         {scope === 'acct' && !data.account ? (
           <div className="cfg-row-desc">{t('al.noaccount', lang)}</div>
         ) : items.length ? (
-          <ol className="ab-list" role="list" aria-label={label}>
-            {items.map(one => (
+          <FolderList
+            id={'al-' + scope}
+            items={items}
+            folderOf={folderOf(scope)}
+            label={label}
+            lang={lang}
+            renderItem={one => (
               <li key={one.name} className="ab-item">
                 <span className="ab-name">
                   <span className="trig-pattern">{one.name}</span>
@@ -130,13 +156,20 @@ export default function AliasesPage({ lang }) {
                   type="button"
                   className="cfg-button"
                   aria-label={t('tr.edit', lang) + ': ' + one.name}
-                  onClick={() => open({ scope, name: one.name, body: one.body, origScope: scope, origName: one.name })}
+                  onClick={() => open({
+                      scope,
+                      name: one.name,
+                      body: one.body,
+                      folder: folderOf(scope)(one),
+                      origScope: scope,
+                      origName: one.name,
+                    })}
                 >
                   {t('tr.edit', lang)}
                 </button>
               </li>
-            ))}
-          </ol>
+            )}
+          />
         ) : (
           <div className="cfg-note">{t('al.empty', lang)}</div>
         )}
@@ -210,6 +243,16 @@ export default function AliasesPage({ lang }) {
             <span className="cfg-note">{t(form.scope === 'char' ? 'al.scope.char' : 'al.scope.acct', lang)}</span>
           </label>
 
+          {canFolder(form.scope) ? (
+            <FolderField
+              id="alias-folder"
+              value={form.folder}
+              names={foldersOf(form.scope)}
+              lang={lang}
+              onChange={folder => set({ folder })}
+            />
+          ) : null}
+
           <div className="trig-buttons">
             {form.origName ? (
               <button type="button" className="cfg-button trig-delete" onClick={remove}>
@@ -252,7 +295,7 @@ export default function AliasesPage({ lang }) {
           start={toMacro.start}
           onSaved={() => {
             const from = toMacro.from;
-            if (from.origScope === 'char') removeCharAlias(from.origName);
+            if (from.origScope === 'char') dropCharAlias(from.origName);
             else setAcctAliases(data.acct.filter(x => x.name !== from.origName));
             open(null);
           }}

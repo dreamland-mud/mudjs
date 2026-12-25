@@ -4,6 +4,7 @@ import { utf8ToB64, b64ToUtf8 } from './b64utf8.js';
 import { playSound } from './sound.js';
 import { expandAliases } from './aliases.js';
 import { t } from './i18n.js';
+import { folderNames } from './folders.js';
 
 // Player triggers: a pattern, and up to three things that happen when a line
 // of game output matches it -- a highlight, a sound, commands.
@@ -11,13 +12,20 @@ import { t } from './i18n.js';
 // Two lists live on the server (comm/webtriggers.cpp): the character's own and
 // the account's, shared by every character of the account. The server keeps
 // each as an opaque base64 blob of this JSON and never reads it:
-//   { v: 1, list: [ { id, pattern, regex, on, hl, sound, cmd, act } ] }
+//   { v: 1, list: [ { id, pattern, regex, on, hl, sound, cmd, act, folder } ],
+//     off: [ folder ], aliasFolders: { alias: folder } }
 //     pattern  plain text with %1..%9 placeholders, or a regex when regex=true
 //     hl       null | { mode: 'line' | 'match', color: '#rrggbb' }
 //     sound    null | { name, V }          (a library name, see sound.js)
 //     cmd      '' | 'command|command'      (%1..%9 substituted; the server
 //                                            splits on |)
 //     act      the pattern as typed in #action, for that command's own lists
+//     folder   its folder on the settings page, absent when loose
+//     off      folders switched off whole: their triggers do not fire, and each
+//              keeps its own on/off for when the folder comes back
+//     aliasFolders  character list only: the folders of the character's in-game
+//              aliases. The game stores an alias as a name and a body with no
+//              room for one, and this blob already follows the character.
 // The character's list is checked first, then the account's; within a list,
 // top to bottom.
 //
@@ -55,6 +63,8 @@ const state = {
   unsupported: false, // the server never answered: no triggers rpc there
   account: false,
   lists: { char: [], acct: [] },
+  off: { char: [], acct: [] },
+  aliasFolders: {},
   status: { char: 'idle', acct: 'idle' }, // idle | saving | error:<reason>
 };
 const dirty = { char: false, acct: false };
@@ -88,6 +98,8 @@ export function getTriggers() {
     account: state.account,
     char: state.lists.char,
     acct: state.lists.acct,
+    off: { ...state.off },
+    aliasFolders: state.aliasFolders,
     status: { ...state.status },
   };
 }
@@ -101,6 +113,36 @@ export function setTriggerList(scope, list) {
   if (!SCOPES.includes(scope) || !state.known) return;
   if (scope === 'acct' && !state.account) return;
   state.lists[scope] = list;
+  const names = folderNames(list, x => x.folder);
+  state.off[scope] = state.off[scope].filter(x => names.includes(x));
+  changed(scope);
+}
+
+/** Switch a whole folder on or off. */
+export function setFolderOn(scope, folder, on) {
+  if (!SCOPES.includes(scope) || !state.known) return;
+  const rest = state.off[scope].filter(x => x !== folder);
+  state.off[scope] = on ? rest : rest.concat([folder]);
+  changed(scope);
+}
+
+/** Put a character alias into a folder ('' takes it out). A renamed or deleted
+ *  alias passes its old name, so no folder is left behind for it. */
+export function setAliasFolder(name, folder, oldName) {
+  if (!state.known) return;
+  const next = { ...state.aliasFolders };
+  if (oldName) delete next[oldName];
+  if (name) {
+    delete next[name];
+    if (folder) next[name] = folder;
+  }
+  if (JSON.stringify(next) === JSON.stringify(state.aliasFolders)) return;
+  state.aliasFolders = next;
+  changed('char');
+}
+
+/** Save one list to the server shortly after an edit. */
+function changed(scope) {
   dirty[scope] = true;
   clearTimeout(timers[scope]);
   timers[scope] = setTimeout(() => upload(scope), SAVE_DELAY_MS);
@@ -111,7 +153,12 @@ function upload(scope) {
   timers[scope] = null;
   if (!dirty[scope] || !state.known) return;
   const list = state.lists[scope];
-  const text = list.length ? JSON.stringify({ v: 1, list }) : '';
+  const off = state.off[scope];
+  const aliasFolders = scope === 'char' ? state.aliasFolders : {};
+  const data = { v: 1, list };
+  if (off.length) data.off = off;
+  if (Object.keys(aliasFolders).length) data.aliasFolders = aliasFolders;
+  const text = list.length || data.aliasFolders ? JSON.stringify(data) : '';
   const b64 = text ? utf8ToB64(text).b64 : '';
   if (!rpccmd('triggers_put', scope, b64)) {
     // No socket. Whatever reconnects next may be another character, so the
@@ -126,17 +173,23 @@ function upload(scope) {
 }
 
 function decode(b64) {
-  if (!b64) return [];
+  const out = { list: [], off: [], aliasFolders: {} };
+  if (!b64) return out;
   try {
     const data = JSON.parse(b64ToUtf8(b64));
-    return Array.isArray(data.list)
-      ? data.list
-          .filter(x => x && typeof x.pattern === 'string')
-          .map(x => (x.id ? x : { ...x, id: newTriggerId() }))
-      : [];
+    if (Array.isArray(data.list))
+      out.list = data.list
+        .filter(x => x && typeof x.pattern === 'string')
+        .map(x => (x.id ? x : { ...x, id: newTriggerId() }));
+    if (Array.isArray(data.off)) out.off = data.off.filter(x => typeof x === 'string');
+    if (data.aliasFolders && typeof data.aliasFolders === 'object')
+      Object.entries(data.aliasFolders).forEach(([k, v]) => {
+        if (typeof v === 'string' && v) out.aliasFolders[k] = v;
+      });
   } catch (e) {
-    return [];
+    /* not ours: an empty list */
   }
+  return out;
 }
 
 /** Forget the character: nothing fires until the next character's lists. */
@@ -152,8 +205,10 @@ function disarm() {
     timers[scope] = null;
     dirty[scope] = false;
     state.lists[scope] = [];
+    state.off[scope] = [];
     state.status[scope] = 'idle';
   });
+  state.aliasFolders = {};
   notify();
 }
 
@@ -296,6 +351,7 @@ function compileAll() {
   for (const scope of SCOPES)
     for (const trig of state.lists[scope]) {
       if (!trig || trig.on === false || slow.has(trig.id)) continue;
+      if (trig.folder && state.off[scope].includes(trig.folder)) continue;
       const re = compileTrigger(trig);
       if (re instanceof Error) continue;
       // Saved through #action or another device, so the editor never vetted it.
@@ -459,7 +515,10 @@ $(document).ready(function () {
       state.unsupported = false;
       state.account = !!data.account;
       SCOPES.forEach(scope => {
-        state.lists[scope] = decode(data[scope] && data[scope].b64);
+        const got = decode(data[scope] && data[scope].b64);
+        state.lists[scope] = got.list;
+        state.off[scope] = got.off;
+        if (scope === 'char') state.aliasFolders = got.aliasFolders;
       });
       notify();
       importLegacy();
