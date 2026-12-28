@@ -382,13 +382,13 @@ export default function AccountLogin() {
       enterPending.current = false;
       openCurtain();
     };
-    const onEnterFailed = () => {
+    const onEnterFailed = (e, reason) => {
       // A refused second tap must not stop a reveal the first one started.
       if (!enterPending.current || phaseRef.current !== 'login') return;
       enterPending.current = false;
       clearTimers();
       setBusy('');
-      setBerror(at('enterfail', lang));
+      setBerror(at(reason === 'denied' ? 'enterdenied' : 'enterfail', lang));   // 'denied': a banned character
       if (dragonRef.current) dragonRef.current.shake();   // entry refused -> the dragon says no
     };
     $('#rpc-events').on('rpc-account_enter_ok', onEnterOk);
